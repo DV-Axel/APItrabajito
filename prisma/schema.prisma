@@ -36,6 +36,8 @@ model Usuario {
   codigoPostal       String   @db.VarChar(10)
   numeroDepartamento String?  @db.VarChar(10)
   fotoPerfilUsuario  String?
+  rating              Float    @default(0)
+  trabajosSolicitados   Int      @default(0)
 
   emailTokens       tokenVerificacionCorreo[]
   providers         authProvider[]
@@ -151,6 +153,8 @@ model SolicitudServicio {
   visible               Boolean  @default(true)
   acuerdoWorker           Boolean  @default(false)
   acuerdoRequester          Boolean  @default(false)
+  finalizadoWorker        Boolean  @default(false)
+  finalizadoRequester     Boolean  @default(false)
   fechaFinalizacion        DateTime?
 
   usuarioId                    Int

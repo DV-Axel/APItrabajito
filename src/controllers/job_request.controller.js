@@ -1446,3 +1446,90 @@ export const setConfirmacionWorker = async (req, res) => {
         });
     }
 }
+
+export const setConfirmacionTrabajoFinalizado = async (req, res) => {
+    try {
+        const { solicitudId, entidad } = req.body;
+
+        if (!solicitudId || !entidad) {
+            return res.status(400).json({
+                message: "Faltan parámetros obligatorios",
+            });
+        }
+
+        if (entidad !== "requester" && entidad !== "worker") {
+            return res.status(400).json({
+                message: "Entidad inválida",
+            });
+        }
+
+        const solicitud = await prisma.solicitudServicio.findUnique({
+            where: {
+                id: Number(solicitudId)
+            },
+            select: {
+                id: true,
+                finalizadoRequester: true,
+                finalizadoWorker: true,
+                postulacionSeleccionada: {
+                    select: {
+                        worker: {
+                            select: {
+                                id: true
+                            }
+                        }
+                    }
+                }
+            }
+        });
+
+        if (!solicitud) {
+            return res.status(404).json({
+                message: "Solicitud no encontrada",
+            });
+        }
+
+        const alreadyCompletedByBoth = solicitud.finalizadoRequester && solicitud.finalizadoWorker;
+        const newFinalizadoRequester = entidad === "requester" ? true : solicitud.finalizadoRequester;
+        const newFinalizadoWorker = entidad === "worker" ? true : solicitud.finalizadoWorker;
+        const nowCompletedByBoth = newFinalizadoRequester && newFinalizadoWorker;
+
+        const updateData = {
+            finalizadoRequester: newFinalizadoRequester,
+            finalizadoWorker: newFinalizadoWorker
+        };
+
+        if (nowCompletedByBoth) {
+            updateData.estadoId = 4;
+            updateData.fechaFinalizacion = new Date();
+
+            if (!alreadyCompletedByBoth && solicitud.postulacionSeleccionada?.worker?.id) {
+                await prisma.worker.update({
+                    where: { id: solicitud.postulacionSeleccionada.worker.id },
+                    data: {
+                        trabajosCompletados: { increment: 1 }
+                    }
+                });
+            }
+        }
+
+        const solicitudActualizada = await prisma.solicitudServicio.update({
+            where: {
+                id: Number(solicitudId)
+            },
+            data: updateData
+        });
+
+        return res.status(200).json({
+            message: "Confirmación de trabajo finalizado registrada correctamente",
+            solicitud: solicitudActualizada
+        });
+
+    } catch (error) {
+        console.error("Error al confirmar trabajo finalizado:", error);
+
+        return res.status(500).json({
+            message: "Error interno del servidor",
+        });
+    }
+};

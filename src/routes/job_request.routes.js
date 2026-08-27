@@ -30,7 +30,8 @@ import {
     getPostulacionById,
     setSeleccionarPostulacion,
     setConfirmacionRequester,
-    setConfirmacionWorker
+    setConfirmacionWorker,
+    setConfirmacionTrabajoFinalizado
 } from '../controllers/job_request.controller.js';
 import { uploadJobRequestPhotos } from '../middlewares/images/updateJobRequestPhotos.js';
 import { validateSchema } from '../middlewares/validations/validateSchema.js';
@@ -52,7 +53,7 @@ jobRequestRouter.get("/postulacion/:idSolicitud/:idPostulacion", getPostulacionB
 jobRequestRouter.patch("/seleccionar-postulacion", setSeleccionarPostulacion)
 jobRequestRouter.patch("/confirmar-acuerdo-requester", setConfirmacionRequester)
 jobRequestRouter.patch("/confirmar-acuerdo-worker", setConfirmacionWorker)
-
+jobRequestRouter.patch("/confirmar-trabajo-finalizado", setConfirmacionTrabajoFinalizado)
 
 
 
