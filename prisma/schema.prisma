@@ -17,34 +17,35 @@ datasource db {
 
 // MODELOS NUEVOS
 model Usuario {
-  id                 Int      @id @default(autoincrement())
-  nombre             String   @db.VarChar(45)
-  apellido           String   @db.VarChar(70)
-  numeroDocumento    String   @db.VarChar(15)
-  tipoDocumento      String
-  email              String   @unique @db.VarChar(80)
-  fechaNacimiento    DateTime @db.Date
-  password           String   @db.VarChar(255)
-  telefono           Int
-  fechaRegistro      DateTime @default(now()) @db.Date
-  cuentaVerificada   Boolean  @default(false)
-  calle              String   @db.VarChar(60)
-  numeroCalle        String   @db.VarChar(10)
-  localidad          String   @db.VarChar(45)
-  partido            String   @db.VarChar(45)
-  provincia          String   @db.VarChar(45)
-  codigoPostal       String   @db.VarChar(10)
-  numeroDepartamento String?  @db.VarChar(10)
-  fotoPerfilUsuario  String?
+  id                  Int      @id @default(autoincrement())
+  nombre              String   @db.VarChar(45)
+  apellido            String   @db.VarChar(70)
+  numeroDocumento     String   @db.VarChar(15)
+  tipoDocumento       String
+  email               String   @unique @db.VarChar(80)
+  fechaNacimiento     DateTime @db.Date
+  password            String   @db.VarChar(255)
+  telefono            Int
+  fechaRegistro       DateTime @default(now()) @db.Date
+  cuentaVerificada    Boolean  @default(false)
+  calle               String   @db.VarChar(60)
+  numeroCalle         String   @db.VarChar(10)
+  localidad           String   @db.VarChar(45)
+  partido             String   @db.VarChar(45)
+  provincia           String   @db.VarChar(45)
+  codigoPostal        String   @db.VarChar(10)
+  numeroDepartamento  String?  @db.VarChar(10)
+  fotoPerfilUsuario   String?
   rating              Float    @default(0)
-  trabajosSolicitados   Int      @default(0)
+  trabajosSolicitados Int      @default(0)
 
-  emailTokens       tokenVerificacionCorreo[]
-  providers         authProvider[]
-  SolicitudServicio SolicitudServicio[]
+  emailTokens tokenVerificacionCorreo[]
+  providers   authProvider[]
 
   // relación 1-1 opcional con Worker
-  worker Worker? @relation("UsuarioWorker")
+  worker                    Worker?                   @relation("UsuarioWorker")
+  solicitudServicios        SolicitudServicio[]
+  calificacionesSolicitante CalificacionSolicitante[]
 
   @@map("usuarios")
 }
@@ -142,34 +143,36 @@ model Servicio {
 }
 
 model SolicitudServicio {
-  id                    Int      @id @default(autoincrement())
-  titulo                String   @db.VarChar(100)
-  descripcion           String   @db.Text
-  esUrgente             Boolean  @default(false)
+  id                    Int       @id @default(autoincrement())
+  titulo                String    @db.VarChar(100)
+  descripcion           String    @db.Text
+  esUrgente             Boolean   @default(false)
   preguntasEspeccificas Json?
-  fotos                 String[] @db.VarChar(255)
+  fotos                 String[]  @db.VarChar(255)
   desgloseDireccion     Json
-  fechaCreacion         DateTime @default(now())
-  visible               Boolean  @default(true)
-  acuerdoWorker           Boolean  @default(false)
-  acuerdoRequester          Boolean  @default(false)
-  finalizadoWorker        Boolean  @default(false)
-  finalizadoRequester     Boolean  @default(false)
-  fechaFinalizacion        DateTime?
+  fechaCreacion         DateTime  @default(now())
+  visible               Boolean   @default(true)
+  acuerdoWorker         Boolean   @default(false)
+  acuerdoRequester      Boolean   @default(false)
+  finalizadoWorker      Boolean   @default(false)
+  finalizadoRequester   Boolean   @default(false)
+  fechaFinalizacion     DateTime?
 
-  usuarioId                    Int
-  estadoId                     Int @default(1)
-  servicioId                   Int
-  postulacionSeleccionadaId    Int? @unique
+  usuarioId                 Int
+  estadoId                  Int  @default(1)
+  servicioId                Int
+  postulacionSeleccionadaId Int? @unique
 
-  // Relaciones
   usuario  Usuario  @relation(fields: [usuarioId], references: [id])
   estado   Estado   @relation(fields: [estadoId], references: [id])
   servicio Servicio @relation(fields: [servicioId], references: [id])
 
   postulaciones Postulacion[] @relation("PostulacionesSolicitud")
 
-  postulacionSeleccionada Postulacion? @relation(  "PostulacionSeleccionada",  fields: [postulacionSeleccionadaId],  references: [id]  )
+  postulacionSeleccionada Postulacion? @relation("PostulacionSeleccionada", fields: [postulacionSeleccionadaId], references: [id])
+
+  calificacionesWorker     CalificacionWorker[]
+  calificacionesSolicitante CalificacionSolicitante[]
 
   @@map("solicitudes_servicio")
 }
@@ -179,9 +182,9 @@ model Estado {
   nombre String @unique @db.VarChar(45)
 
   solicitudesServicio SolicitudServicio[]
-  postulaciones Postulacion[]
-  workers         Worker[]
-  sponsorWorkers  sponsor_worker[]
+  postulaciones       Postulacion[]
+  workers             Worker[]
+  sponsorWorkers      sponsor_worker[]
 
   @@map("estados")
 }
@@ -207,11 +210,11 @@ model Worker {
   // ✅ N–N con Servicio por tabla puente
   serviciosWorker ServicioWorker[]
   sponsorWorkers  sponsor_worker[]
-  postulaciones Postulacion[]
+  postulaciones   Postulacion[]
 
   // relación con Estado
-  estado  Estado @relation(fields: [estadoId], references: [id])
-
+  estado               Estado               @relation(fields: [estadoId], references: [id])
+  calificacionesWorker CalificacionWorker[]
 
   @@map("workers")
 }
@@ -284,19 +287,19 @@ model sponsor_worker {
   fechaFin    DateTime?
   estadoId    Int
 
-  sponsor Sponsor             @relation(fields: [sponsorId], references: [id])
-  worker  Worker              @relation(fields: [workerId], references: [id])
-  estado  Estado @relation(fields: [estadoId], references: [id])
+  sponsor Sponsor @relation(fields: [sponsorId], references: [id])
+  worker  Worker  @relation(fields: [workerId], references: [id])
+  estado  Estado  @relation(fields: [estadoId], references: [id])
 
   @@unique([sponsorId, workerId])
   @@map("sponsors_workers")
 }
 
 model Postulacion {
-  id                  Int      @id @default(autoincrement())
+  id                  Int       @id @default(autoincrement())
   workerId            Int
   solicitudServicioId Int
-  fechaPostulacion    DateTime @default(now())
+  fechaPostulacion    DateTime  @default(now())
   presupuesto         Float
   fechaPropuesta      DateTime
   fechaAlternativa    DateTime?
@@ -304,16 +307,41 @@ model Postulacion {
   tiempoEstimado      String?
   incluyeMateriales   Boolean?
   garantia            String?
-  estadoId            Int      @default(12)
-  calificacion        Float?
+  estadoId            Int       @default(12)
 
-  worker Worker @relation(  fields: [workerId],  references: [id]  )
+  worker Worker @relation(fields: [workerId], references: [id])
+  solicitudServicio SolicitudServicio @relation("PostulacionesSolicitud", fields: [solicitudServicioId], references: [id])
+  estado Estado @relation(fields: [estadoId], references: [id])
 
-  solicitudServicio SolicitudServicio @relation(  "PostulacionesSolicitud",  fields: [solicitudServicioId],  references: [id]  )
-
-  solicitudDondeFueSeleccionada SolicitudServicio? @relation("PostulacionSeleccionada" )
-
-  estado Estado @relation(fields: [estadoId], references: [id] )
+  solicitudDondeFueSeleccionada SolicitudServicio? @relation("PostulacionSeleccionada")
 
   @@map("postulaciones")
+}
+
+
+
+model CalificacionWorker {
+  id                  Int      @id @default(autoincrement())
+  solicitudServicioId Int
+  workerId            Int
+  puntuacion          Float
+  comentario          String?  @db.Text
+  fechaCalificacion   DateTime @default(now())
+
+  worker            Worker            @relation(fields: [workerId], references: [id])
+  solicitudServicio SolicitudServicio @relation(fields: [solicitudServicioId], references: [id])
+
+  @@unique([solicitudServicioId, workerId])
+}
+
+model CalificacionSolicitante {
+  id                  Int      @id @default(autoincrement())
+  solicitudServicioId Int
+  usuarioId           Int
+  puntuacion          Float
+  comentario          String?  @db.Text
+  fechaCalificacion   DateTime @default(now())
+
+  usuario           Usuario           @relation(fields: [usuarioId], references: [id])
+  solicitudServicio SolicitudServicio @relation(fields: [solicitudServicioId], references: [id])
 }

@@ -1,6 +1,6 @@
 // src/routes/job_request.routes.js
-import { Router } from 'express';
-import { cargarFotosServicios } from '../middlewares/files/cargarFotosServicios.js';
+import {Router} from 'express';
+import {cargarFotosServicios} from '../middlewares/files/cargarFotosServicios.js';
 import {
     createJobRequest,
     getAllJobRequests,
@@ -31,11 +31,12 @@ import {
     setSeleccionarPostulacion,
     setConfirmacionRequester,
     setConfirmacionWorker,
-    setConfirmacionTrabajoFinalizado
+    setConfirmacionTrabajoFinalizado,
+    setCalificacionTrabajo
 } from '../controllers/job_request.controller.js';
-import { uploadJobRequestPhotos } from '../middlewares/images/updateJobRequestPhotos.js';
-import { validateSchema } from '../middlewares/validations/validateSchema.js';
-import { idSchema } from '../middlewares/validations/user.validation.js';
+import {uploadJobRequestPhotos} from '../middlewares/images/updateJobRequestPhotos.js';
+import {validateSchema} from '../middlewares/validations/validateSchema.js';
+import {idSchema} from '../middlewares/validations/user.validation.js';
 
 export const jobRequestRouter = Router();
 
@@ -46,18 +47,15 @@ jobRequestRouter.post('/publicar-servicio', cargarFotosServicios.array('fotos'),
 jobRequestRouter.get('/solicitudes-usuario/:id', getSolcitudesByUsuarioId);
 jobRequestRouter.get('/detalle/:id', getSolicitudBySolcitudId);
 jobRequestRouter.post('/cancelar-solicitud/:id', setCancelarSolicitud);
-jobRequestRouter.put("/actualizar-solicitud/:id",cargarFotosServicios.array("fotos"),setActualizarSolicitud);
+jobRequestRouter.put("/actualizar-solicitud/:id", cargarFotosServicios.array("fotos"), setActualizarSolicitud);
 jobRequestRouter.get("/top3-postulaciones/:id", getTop3Postulaciones);
-jobRequestRouter.get("/postulaciones/:idSolicitud", getPostulacionesBySolicitudId )
+jobRequestRouter.get("/postulaciones/:idSolicitud", getPostulacionesBySolicitudId)
 jobRequestRouter.get("/postulacion/:idSolicitud/:idPostulacion", getPostulacionById)
 jobRequestRouter.patch("/seleccionar-postulacion", setSeleccionarPostulacion)
 jobRequestRouter.patch("/confirmar-acuerdo-requester", setConfirmacionRequester)
 jobRequestRouter.patch("/confirmar-acuerdo-worker", setConfirmacionWorker)
 jobRequestRouter.patch("/confirmar-trabajo-finalizado", setConfirmacionTrabajoFinalizado)
-
-
-
-
+jobRequestRouter.post("/calificar", setCalificacionTrabajo)
 
 
 // Rutas viejas

@@ -1,7 +1,7 @@
 import {prisma} from "../data/prisma.js";
 import {parseIfString} from "../data/helpers.js";
 import {deleteUploadedFiles} from "../utils/fileUtils.js";
-import { obtenerUsuarioAutenticado } from "../helpers/obtenerUsuarioAutenticado.js";
+import {obtenerUsuarioAutenticado} from "../helpers/obtenerUsuarioAutenticado.js";
 
 
 //CONTROLADORES NUEVOS
@@ -146,7 +146,7 @@ export const getSolcitudesByUsuarioId = async (req, res) => {
 
 export const getSolicitudBySolcitudId = async (req, res) => {
     try {
-        const { id } = req.params;
+        const {id} = req.params;
 
         if (!id) {
             return res.status(400).json({
@@ -169,11 +169,12 @@ export const getSolicitudBySolcitudId = async (req, res) => {
                 postulacionSeleccionada: {
                     include: {
                         worker: {
-                            include:{
+                            include: {
                                 usuario: true
                             }
                         }
-                    }}
+                    }
+                }
             },
         });
 
@@ -1029,7 +1030,7 @@ export const setConfirmJobRequestFinalized = async (req, res) => {
 
 export const getTop3Postulaciones = async (req, res) => {
     try {
-        const { id } = req.params;
+        const {id} = req.params;
 
         const solicitudId = Number(id);
 
@@ -1068,7 +1069,7 @@ export const getTop3Postulaciones = async (req, res) => {
 
 export const getPostulacionesBySolicitudId = async (req, res) => {
     try {
-        const { idSolicitud } = req.params;
+        const {idSolicitud} = req.params;
 
         console.log("req.params:", req.params);
         console.log("idSolicitud:", idSolicitud);
@@ -1158,8 +1159,8 @@ export const getPostulacionById = async (req, res) => {
                 },
                 estado: true,
                 solicitudServicio: {
-                    include:{
-                        servicio:true
+                    include: {
+                        servicio: true
                     }
                 }
             },
@@ -1183,7 +1184,7 @@ export const getPostulacionById = async (req, res) => {
 
 export const setSeleccionarPostulacion = async (req, res) => {
     try {
-        const { idSolicitud, idPostulacion } = req.body;
+        const {idSolicitud, idPostulacion} = req.body;
         const usuario = await obtenerUsuarioAutenticado(req);
 
         if (!idSolicitud || !idPostulacion) {
@@ -1230,10 +1231,10 @@ export const setSeleccionarPostulacion = async (req, res) => {
         // TODO: HACER LA LOGICA DE ENVIO DE EMAIL
 
         const cambiarEstadoSolicitud = await prisma.solicitudServicio.update({
-            where:{
+            where: {
                 id: Number(idSolicitud)
             },
-            data:{
+            data: {
                 estadoId: 2,
                 postulacionSeleccionadaId: Number(idPostulacion),
             }
@@ -1255,7 +1256,7 @@ export const setSeleccionarPostulacion = async (req, res) => {
 
 export const setConfirmacionRequester = async (req, res) => {
     try {
-        const { idSolicitud, idPostulacion } = req.body;
+        const {idSolicitud, idPostulacion} = req.body;
 
         if (!idSolicitud || !idPostulacion) {
             return res.status(400).json({
@@ -1348,29 +1349,30 @@ export const setConfirmacionRequester = async (req, res) => {
 };
 
 export const setConfirmacionWorker = async (req, res) => {
-    try{
+    try {
         console.log(req.body)
         const {idSolicitud, idPostulacion} = req.body;
 
-        if(!idSolicitud || !idPostulacion){
-            return res.status(400).json({message:"Falta idSolicitud o idPostulacion"});
+        if (!idSolicitud || !idPostulacion) {
+            return res.status(400).json({message: "Falta idSolicitud o idPostulacion"});
         }
 
         const usuario = await obtenerUsuarioAutenticado(req);
 
-        if(!usuario){
-            return res.status(401).json({message:"Usuario no autenticado"});
+        if (!usuario) {
+            return res.status(401).json({message: "Usuario no autenticado"});
         }
 
         const postulacion = await prisma.postulacion.findFirst({
-            where:{
+            where: {
                 id: Number(idPostulacion),
                 workerId: Number(usuario.worker.id),
                 solicitudServicioId: Number(idSolicitud)
-            }})
+            }
+        })
 
-        if(!postulacion){
-            return res.status(404).json({message:"Postulación no encontrada o no pertenece al worker"});
+        if (!postulacion) {
+            return res.status(404).json({message: "Postulación no encontrada o no pertenece al worker"});
         }
 
         const solicitud = await prisma.solicitudServicio.findFirst({
@@ -1438,7 +1440,7 @@ export const setConfirmacionWorker = async (req, res) => {
             acuerdoCompleto,
         });
 
-    }catch (error){
+    } catch (error) {
         console.error("Error al confirmar acuerdo worker:", error);
 
         return res.status(500).json({
@@ -1449,7 +1451,7 @@ export const setConfirmacionWorker = async (req, res) => {
 
 export const setConfirmacionTrabajoFinalizado = async (req, res) => {
     try {
-        const { solicitudId, entidad } = req.body;
+        const {solicitudId, entidad} = req.body;
 
         if (!solicitudId || !entidad) {
             return res.status(400).json({
@@ -1505,9 +1507,9 @@ export const setConfirmacionTrabajoFinalizado = async (req, res) => {
 
             if (!alreadyCompletedByBoth && solicitud.postulacionSeleccionada?.worker?.id) {
                 await prisma.worker.update({
-                    where: { id: solicitud.postulacionSeleccionada.worker.id },
+                    where: {id: solicitud.postulacionSeleccionada.worker.id},
                     data: {
-                        trabajosCompletados: { increment: 1 }
+                        trabajosCompletados: {increment: 1}
                     }
                 });
             }
@@ -1533,3 +1535,111 @@ export const setConfirmacionTrabajoFinalizado = async (req, res) => {
         });
     }
 };
+
+export const setCalificacionTrabajo = async (req, res) => {
+    try {
+        const {
+            solicitudId,
+            entidad,
+            postulacionSeleccionadaId,
+            calificacion,
+            descripcion
+        } = req.body;
+
+        console.log(req.body)
+
+        if (!solicitudId || !entidad || !postulacionSeleccionadaId || calificacion === undefined) {
+            return res.status(400).json({
+                message: "Faltan parámetros obligatorios",
+            });
+        }
+
+        if (entidad !== "requester" && entidad !== "worker") {
+            return res.status(400).json({
+                message: "Entidad inválida",
+            });
+        }
+
+
+        //Si entidad es REQUESTER calificamos al WORKER (CalificacionWorker)
+        if (entidad === "requester") {
+
+
+
+
+
+
+            const postulacion = await prisma.postulacion.findUnique({
+                where: {
+                    id: Number(postulacionSeleccionadaId)
+                },
+                select: {
+                    workerId: true,
+                    worker: {
+                        select: {
+                            id: true,
+                            rating: true,
+                            trabajosCompletados: true
+                        }
+                    }
+                }
+            });
+
+            if (!postulacion) {
+                return res.status(404).json({
+                    message: "Postulación no encontrada",
+                });
+            }
+
+            const ratingActualWorker = postulacion.worker?.rating ?? 0;
+            const trabajosActuales = postulacion.worker?.trabajosCompletados ?? 1;
+
+            const nuevoRating =
+                trabajosActuales > 0
+                    ? (ratingActualWorker * trabajosActuales + Number(calificacion)) / (trabajosActuales)
+                    : Number(calificacion);
+
+            const calificado = await prisma.calificacionWorker.create({
+                data: {
+                    solicitudServicioId: Number(solicitudId),
+                    workerId: postulacion.workerId,
+                    puntuacion: Number(calificacion),
+                    comentario: descripcion || null,
+                    fechaCalificacion: new Date()
+                }
+            });
+
+            await prisma.worker.update({
+                where: { id: postulacion.workerId },
+                data: {
+                    rating: nuevoRating
+                }
+            });
+
+            await prisma.solicitudServicio.update({
+                where: { id: Number(solicitudId) },
+                data: {
+                    estadoId: 5
+                }
+            })
+
+            return res.status(200).json({
+                message: "Calificación al worker registrada correctamente",
+                calificacion: calificado
+            });
+
+
+
+
+
+        }
+
+
+    } catch (error) {
+        console.error("Error al calificar trabajo:", error);
+
+        return res.status(500).json({
+            message: "Error interno del servidor",
+        });
+    }
+}
