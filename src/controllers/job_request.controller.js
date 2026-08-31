@@ -2,7 +2,7 @@ import {prisma} from "../data/prisma.js";
 import {parseIfString} from "../data/helpers.js";
 import {deleteUploadedFiles} from "../utils/fileUtils.js";
 import {obtenerUsuarioAutenticado} from "../helpers/obtenerUsuarioAutenticado.js";
-
+import {calificarTrabajo} from "../services/job_request.service.js";
 
 //CONTROLADORES NUEVOS
 export const getServicios = async (req, res) => {
@@ -112,6 +112,13 @@ export const setPublicarServicio = async (req, res) => {
                 // estadoId usa el default (1) según el schema
             }
         });
+
+        await prisma.usuario.update({
+            where: {id: usuarioIdNum},
+            data:{
+                trabajosSolicitados: {increment: 1}
+            }
+        })
 
         return res.status(201).json(solicitud);
     } catch (error) {
@@ -1512,6 +1519,13 @@ export const setConfirmacionTrabajoFinalizado = async (req, res) => {
                         trabajosCompletados: {increment: 1}
                     }
                 });
+
+                await prisma.usuario.update({
+                    where: {id: solicitud.usuarioId},
+                    data: {
+                        trabajosSolicitados: {increment: 1}
+                    }
+                });
             }
         }
 
@@ -1543,12 +1557,15 @@ export const setCalificacionTrabajo = async (req, res) => {
             entidad,
             postulacionSeleccionadaId,
             calificacion,
-            descripcion
+            descripcion,
         } = req.body;
 
-        console.log(req.body)
-
-        if (!solicitudId || !entidad || !postulacionSeleccionadaId || calificacion === undefined) {
+        if (
+            !solicitudId ||
+            !entidad ||
+            !postulacionSeleccionadaId ||
+            calificacion === undefined
+        ) {
             return res.status(400).json({
                 message: "Faltan parámetros obligatorios",
             });
@@ -1560,86 +1577,22 @@ export const setCalificacionTrabajo = async (req, res) => {
             });
         }
 
+        const resultado = await calificarTrabajo({
+            solicitudId: Number(solicitudId),
+            entidad,
+            postulacionSeleccionadaId: Number(postulacionSeleccionadaId),
+            calificacion: Number(calificacion),
+            descripcion,
+            usuario: req.user,
+        });
 
-        //Si entidad es REQUESTER calificamos al WORKER (CalificacionWorker)
-        if (entidad === "requester") {
-
-
-
-
-
-
-            const postulacion = await prisma.postulacion.findUnique({
-                where: {
-                    id: Number(postulacionSeleccionadaId)
-                },
-                select: {
-                    workerId: true,
-                    worker: {
-                        select: {
-                            id: true,
-                            rating: true,
-                            trabajosCompletados: true
-                        }
-                    }
-                }
-            });
-
-            if (!postulacion) {
-                return res.status(404).json({
-                    message: "Postulación no encontrada",
-                });
-            }
-
-            const ratingActualWorker = postulacion.worker?.rating ?? 0;
-            const trabajosActuales = postulacion.worker?.trabajosCompletados ?? 1;
-
-            const nuevoRating =
-                trabajosActuales > 0
-                    ? (ratingActualWorker * trabajosActuales + Number(calificacion)) / (trabajosActuales)
-                    : Number(calificacion);
-
-            const calificado = await prisma.calificacionWorker.create({
-                data: {
-                    solicitudServicioId: Number(solicitudId),
-                    workerId: postulacion.workerId,
-                    puntuacion: Number(calificacion),
-                    comentario: descripcion || null,
-                    fechaCalificacion: new Date()
-                }
-            });
-
-            await prisma.worker.update({
-                where: { id: postulacion.workerId },
-                data: {
-                    rating: nuevoRating
-                }
-            });
-
-            await prisma.solicitudServicio.update({
-                where: { id: Number(solicitudId) },
-                data: {
-                    estadoId: 5
-                }
-            })
-
-            return res.status(200).json({
-                message: "Calificación al worker registrada correctamente",
-                calificacion: calificado
-            });
-
-
-
-
-
-        }
-
+        return res.status(200).json(resultado);
 
     } catch (error) {
         console.error("Error al calificar trabajo:", error);
 
         return res.status(500).json({
-            message: "Error interno del servidor",
+            message: error.message || "Error interno del servidor",
         });
     }
-}
+};

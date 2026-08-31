@@ -526,6 +526,8 @@ export const traerTrabajosPostulado = async (req, res) => {
                     include: {
                         usuario: true,
                         servicio: true,
+                        calificacionesWorker: true,
+                        calificacionesSolicitante: true,
                     },
                 },
             },
