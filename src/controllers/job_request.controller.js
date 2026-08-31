@@ -1478,6 +1478,7 @@ export const setConfirmacionTrabajoFinalizado = async (req, res) => {
             },
             select: {
                 id: true,
+                usuarioId: true,  // ← AGREGAR ESTO
                 finalizadoRequester: true,
                 finalizadoWorker: true,
                 postulacionSeleccionada: {
@@ -1489,8 +1490,7 @@ export const setConfirmacionTrabajoFinalizado = async (req, res) => {
                         }
                     }
                 }
-            }
-        });
+            }        });
 
         if (!solicitud) {
             return res.status(404).json({
