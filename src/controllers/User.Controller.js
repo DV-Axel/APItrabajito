@@ -1,6 +1,7 @@
 import { prisma } from "../data/prisma.js";
 import { deleteUploadedFiles } from "../utils/fileUtils.js";
 import { uploadToSupabase } from "../utils/updateToSupabase.js";
+import {obtenerUsuarioAutenticado} from "../helpers/obtenerUsuarioAutenticado.js";
 
 
 export const getAllUsers = async (req, res) => {
@@ -82,14 +83,75 @@ export const updateDataUser = async (req, res) => {
 
 
 export const getPerfilByUsuarioId = async (req, res) => {
-    const { id } = req.params;
 
-    if (isNaN(id)) {
+
+    const usuario = await obtenerUsuarioAutenticado(req);
+
+    const usuarioId = usuario?.id;
+
+
+    if (isNaN(usuarioId)) {
         return res.status(400).json({ message: "El id debe ser un número válido" });
     }
 
     try {
-        const usuarioPerfil = await prisma.usuario.findUnique({ where: { id: Number(id) } });
+        // const usuarioPerfil = await prisma.usuario.findUnique({
+        //     where: { id: usuarioId },
+        //     include: {
+        //         calificacionesSolicitante: {
+        //             select: {
+        //                 comentario: true,
+        //                 fechaCalificacion: true,
+        //                 puntuacion: true,
+        //                 solicitudServicio: {
+        //                     select: {
+        //                         servicio: {
+        //                             select: {
+        //                                 nombre: true
+        //                             }
+        //                         }
+        //                     }
+        //                 }
+        //             }
+        //         }
+        //     }
+        // });
+
+        const usuarioPerfil = await prisma.usuario.findUnique({
+            where: { id: usuarioId },
+            include: {
+                calificacionesSolicitante: {
+                    select: {
+                        comentario: true,
+                        fechaCalificacion: true,
+                        puntuacion: true,
+                        solicitudServicio: {
+                            select: {
+                                servicio: {
+                                    select: {
+                                        nombre: true
+                                    }
+                                },
+                                postulacionSeleccionada:{
+                                    select:{
+                                        worker:{
+                                            select:{
+                                                usuario:{
+                                                    select:{
+                                                        nombre: true,
+                                                        apellido: true
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        });
 
         if (!usuarioPerfil) {
             return res.status(404).json({ message: "Usuario no encontrado" });

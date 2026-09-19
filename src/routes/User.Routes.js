@@ -8,7 +8,7 @@ export const userRouter = Router();
 
 
 userRouter.get('/', getAllUsers);
-userRouter.get('/:id', validateSchema(idSchema, "params"), getPerfilByUsuarioId);
+userRouter.get('/perfil', getPerfilByUsuarioId);
 userRouter.put('/:id', validateSchema(idSchema, "params"), updateUser)
 userRouter.delete('/:id', validateSchema(idSchema, "params"), validateSchema(updateUserSchema), deleteUser);
 userRouter.post('/seleccionar-worker', selectWorker);
