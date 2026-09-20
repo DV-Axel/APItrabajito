@@ -86,9 +86,7 @@ export const getPerfilByUsuarioId = async (req, res) => {
 
 
     const usuario = await obtenerUsuarioAutenticado(req);
-
     const usuarioId = usuario?.id;
-
 
     if (isNaN(usuarioId)) {
         return res.status(400).json({ message: "El id debe ser un número válido" });
@@ -279,41 +277,6 @@ export const updateProfilePicture = async (req, res) => {
 
 
 
-// METODO QUE USA SUPABASE
-// export const updateProfilePicture = async (req, res) => {
-//     try {
-//         const { id } = req.params;
-//         if (!req.file) {
-//             return res.status(400).json( { error: 'No se subió ninguna imagen' } );
-//         }
-//         //const imagePath = `/images/profilePicture/${req.file.filename}`;
-        
-//         // Subir imagen a Supabase Storage usando la funcion utilitaria
-
-//         const imageUrl = await uploadToSupabase({
-//             bucket: 'profile-pictures',
-//             filePath: req.file.path,
-//             destinationPath: `${id}/${req.file.filename}`,
-//             mimetype: req.file.mimetype
-//         })
-
-//         const user = await prisma.user.update({
-//             where: { id: Number(id) },
-//             data: { profilePicture: imageUrl }
-//         }); 
-
-//         res.json( { sucess: true, imageUrl, user });
-//     } catch (error) {
-//         if (req.file) {
-//             deleteUploadedFiles([req.file]);
-//         }
-//         res.status(500).json( { error: error.message });
-//     }
-// }
-
-
-
-
 // para este metotdo es necesario agregar una columna en user (isActive), falta armar la ruta tambien
 export const desactivateAccount = async(req, res) => {
     const { id } = req.params;
@@ -375,5 +338,159 @@ export const selectWorker = async (req, res) => {
         res.status(200).json({ message: "Postulación seleccionada correctamente", jobRequest });
     } catch (error) {
         res.status(500).json({ error: "Error al seleccionar la postulación", details: error.message });
+    }
+};
+
+
+export const getDatosDashboard = async (req, res) => {
+    try {
+        const usuario = await obtenerUsuarioAutenticado(req);
+        const usuarioId = usuario?.id;
+
+        const datosDashboard = await prisma.usuario.findUnique({
+            where: { id: usuarioId },
+            select: {
+                trabajosSolicitados: true,
+                _count: {
+                    select: {
+                        solicitudServicios: {
+                            where: { estadoId: 5 }
+                        }
+                    }
+                },
+                solicitudServicios: {
+                    where: { estadoId: { in: [1, 2, 3, 4] } },
+                    select: {
+                        id: true,
+                        titulo: true,
+                        fechaCreacion: true,
+                        desgloseDireccion: true,
+                        servicio: { select: { icono: true } },
+                        estado: { select: { id: true, nombre: true } },
+                        _count: {
+                            select: {
+                                postulaciones: true
+                            }
+                        }
+                    }
+                }
+            }
+        });
+
+        const ultimasPostulaciones = await prisma.postulacion.findMany({
+            where: {
+                solicitudServicio: {
+                    usuarioId: Number(usuarioId),
+                    estadoId: 1
+                }
+            },
+            orderBy: {
+                fechaPostulacion: "desc"
+            },
+            take: 3,
+            select: {
+                id: true,
+                fechaPostulacion: true,
+                presupuesto: true,
+                mensaje: true,
+                estado: {
+                    select: {
+                        id: true,
+                        nombre: true
+                    }
+                },
+                worker: {
+                    select: {
+                        rating: true,
+                        trabajosCompletados:true,
+                        usuario: {
+                            select: {
+                                nombre: true,
+                                apellido: true,
+                            }
+                        }
+                    }
+                },
+                solicitudServicio: {
+                    select: {
+                        id: true,
+                        titulo: true,
+                    }
+                }
+            }
+        });
+
+        const respuesta = {
+            trabajosSolicitados: datosDashboard.trabajosSolicitados,
+            solicitudesCompletadas: datosDashboard._count.solicitudServicios,
+            solicitudServiciosActivas: datosDashboard.solicitudServicios,
+            ultimasPostulaciones
+        };
+
+        return res.status(200).json(respuesta);
+
+        console.log("datosDashboard:", datosDashboard);
+
+        return res.status(200).json(datosDashboard);
+
+    } catch (error) {
+        return res.status(500).json({
+            error: "Error al obtener dashboard",
+            details: error.message
+        });
+    }
+};
+
+export const getDatosGraficoTrabajosMensuales = async (req, res) => {
+    try {
+        const usuario = await obtenerUsuarioAutenticado(req);
+        const usuarioId = usuario?.id;
+
+        if (!usuarioId || isNaN(usuarioId)) {
+            return res.status(400).json({ error: "Usuario autenticado inválido" });
+        }
+
+        const hoy = new Date();
+        const inicioMesActual = new Date(hoy.getFullYear(), hoy.getMonth(), 1);
+        const fechaDesde = new Date(inicioMesActual.getFullYear(), inicioMesActual.getMonth() - 5, 1);
+
+        const solicitudes = await prisma.solicitudServicio.findMany({
+            where: {
+                usuarioId: Number(usuarioId),
+                fechaCreacion: {
+                    gte: fechaDesde
+                }
+            },
+            select: {
+                fechaCreacion: true
+            }
+        });
+
+        const meses = [];
+        const mapaMeses = new Map();
+
+        for (let i = 0; i < 6; i++) {
+            const fecha = new Date(fechaDesde.getFullYear(), fechaDesde.getMonth() + i, 1);
+            const key = `${fecha.getFullYear()}-${String(fecha.getMonth() + 1).padStart(2, "0")}`;
+            const label = fecha.toLocaleString("es-AR", { month: "long" });
+            meses.push({ key, mes: label, cantidad: 0 });
+            mapaMeses.set(key, meses[i]);
+        }
+
+        for (const solicitud of solicitudes) {
+            const fecha = new Date(solicitud.fechaCreacion);
+            const key = `${fecha.getFullYear()}-${String(fecha.getMonth() + 1).padStart(2, "0")}`;
+
+            if (mapaMeses.has(key)) {
+                mapaMeses.get(key).cantidad += 1;
+            }
+        }
+
+        return res.status(200).json(meses.map(({ mes, cantidad }) => ({ mes, cantidad })));
+    } catch (error) {
+        return res.status(500).json({
+            error: "Error al obtener datos del gráfico de trabajos mensuales",
+            details: error.message
+        });
     }
 };
