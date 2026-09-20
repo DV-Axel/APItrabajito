@@ -494,3 +494,95 @@ export const getDatosGraficoTrabajosMensuales = async (req, res) => {
         });
     }
 };
+
+
+export const getCalificacionesEnviadasRecibidas = async (req, res) => {
+
+    try{
+        const usuario = await obtenerUsuarioAutenticado(req);
+        const usuarioId = usuario?.id;
+
+        if (!usuarioId || isNaN(usuarioId)) {
+            return res.status(400).json({ error: "Usuario autenticado inválido" });
+        }
+
+        const calificacionesEnviadasH = await prisma.calificacionWorker.findMany({
+            where: {
+                solicitudServicio: {
+                    usuarioId: usuarioId,
+                },
+            },
+            include: {
+                solicitudServicio: {
+                    select: {
+                        id: true,
+                        titulo: true,
+                        fechaCreacion: true,
+                        servicio: {
+                            select: {
+                                icono: true,
+                            },
+                        },
+                    },
+                },
+                worker: {
+                    select: {
+                        fotoPerfilWorker: true,
+                        usuario: {
+                            select: {
+                                nombre: true,
+                                apellido: true,
+                            },
+                        },
+                    },
+                },
+            },
+        });
+
+        const calificacionesRecibidasH = await prisma.calificacionSolicitante.findMany({
+            where: {
+                usuarioId: usuarioId,
+            },
+            include: {
+                solicitudServicio: {
+                    select: {
+                        id: true,
+                        titulo: true,
+                        fechaCreacion: true,
+                        postulacionSeleccionada: {
+                            select: {
+                                worker: {
+                                    select: {
+                                        fotoPerfilWorker: true,
+                                        usuario: {
+                                            select: {
+                                                nombre: true,
+                                                apellido: true,
+                                            },
+                                        },
+                                    },
+                                },
+                            },
+                        },
+                        servicio: {
+                            select: {
+                                icono: true,
+                            },
+                        },
+                    },
+                },
+            },
+        });
+
+        console.log("calificacionesEnviadas:", calificacionesEnviadasH);
+        console.log("calificacionesRecibidas:", calificacionesRecibidasH);
+
+        return res.status(200).json({ calificacionesEnviadasH, calificacionesRecibidasH });
+
+    }catch (error){
+        return res.status(500).json({
+            error: "Error al obtener calificaciones",
+            details: error.message
+        });
+    }
+}

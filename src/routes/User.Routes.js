@@ -9,6 +9,7 @@ import {
     updateProfilePicture,
     updateUser,
     selectWorker,
+    getCalificacionesEnviadasRecibidas,
     updateDataUser
 } from './../controllers/User.Controller.js'
 import {uploadProfilePictureMiddle} from '../middlewares/images/updateProfilePictureMiddle.js';
@@ -26,6 +27,7 @@ userRouter.delete('/:id', validateSchema(idSchema, "params"), validateSchema(upd
 userRouter.post('/seleccionar-worker', selectWorker);
 userRouter.put('/actualizar-atributo/:id', updateDataUser)
 userRouter.get('/grafico-trabajos-mensuales', getDatosGraficoTrabajosMensuales);
+userRouter.get('/calificaciones', getCalificacionesEnviadasRecibidas);
 
 
 userRouter.put('/profile-picture/:id', uploadProfilePictureMiddle.single('profilePicture'), updateProfilePicture);
