@@ -173,6 +173,8 @@ export const getSolicitudBySolcitudId = async (req, res) => {
                 servicio: true,
                 estado: true,
                 usuario: true,
+                calificacionesWorker: true,
+                calificacionesSolicitante: true,
                 postulacionSeleccionada: {
                     include: {
                         worker: {
