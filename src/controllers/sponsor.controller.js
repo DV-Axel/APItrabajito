@@ -327,6 +327,7 @@ export const cambiarContrasenia = async (req, res) => {
 export const loginSponsor = async (req, res) => {
     const {email, password} = req.body;
 
+
     try {
         const sponsor = await prisma.sponsor.findUnique({where: {emailEmpresa: email}});
 
@@ -345,12 +346,16 @@ export const loginSponsor = async (req, res) => {
 
         const token = generateToken({sponsorId: sponsor.id}, "2h");
 
-        res.cookie("token", token, {
+
+        const devuelve = res.cookie("token_sponsor", token, {
             httpOnly: true,
             secure: false, //TODO: Pasar esto a true en producción con HTTPS
             sameSite: "Lax",
             maxAge: 1000 * 60 * 60 * 24
         })
+
+        console.log("devuelve:", devuelve);
+
 
 
         return res.status(200).json({message: "Login exitoso",});
@@ -361,8 +366,9 @@ export const loginSponsor = async (req, res) => {
 }
 
 export const extraerDatosSponsor = async (req, res) => {
-    const token = req.cookies.token;
+    const token = req.cookies.token_sponsor;
 
+    console.log("extraerDatosSponsor token:", token);
 
     if (!token) return res.status(401).json({message: "No esta autenticado."})
 
