@@ -542,3 +542,278 @@ export const traerTrabajosPostulado = async (req, res) => {
         });
     }
 };
+
+
+export const traerDatosDashboardWorker = async (req, res) => {
+    try {
+        const usuario = await obtenerUsuarioAutenticado(req);
+        const usuarioId = usuario?.id;
+
+        const hoy = new Date();
+        const diaSemana = hoy.getDay(); // 0=domingo, 1=lunes, ...
+        const diffAlLunes = diaSemana === 0 ? 6 : diaSemana - 1;
+
+        const fechaInicioSemana = new Date(hoy);
+        fechaInicioSemana.setDate(hoy.getDate() - diffAlLunes);
+        fechaInicioSemana.setHours(0, 0, 0, 0);
+
+        const fechaFinSemana = new Date(fechaInicioSemana);
+        fechaFinSemana.setDate(fechaInicioSemana.getDate() + 6);
+        fechaFinSemana.setHours(23, 59, 59, 999);
+
+
+        if (!usuarioId) {
+            return res.status(401).send({
+                message: "Usuario no autenticado"
+            });
+        }
+
+        const worker = await prisma.worker.findUnique({
+            where: {
+                usuarioId: Number(usuarioId)
+            },
+            select: {
+                id: true,
+                rating: true
+            }
+        });
+
+        if (!worker) {
+            return res.status(404).send({
+                message: "Worker no encontrado"
+            });
+        }
+
+        const fechaInicioMes = new Date();
+        fechaInicioMes.setDate(1);
+        fechaInicioMes.setHours(0, 0, 0, 0);
+
+        const fechaFinMes = new Date(
+            fechaInicioMes.getFullYear(),
+            fechaInicioMes.getMonth() + 1,
+            0,
+            23,
+            59,
+            59,
+            999
+        );
+
+        const [trabajosEsteMes, solicitudesCerradasMes, trabajosActivos, trabajosActivosTop3, nuevosTrabajos,postulacionesSemana,
+            trabajosAceptadosSemana,
+            trabajosCompletadosSemana,
+            solicitudesCompletadasSemana] = await Promise.all([
+            prisma.solicitudServicio.count({
+                where: {
+                    postulacionSeleccionada: {
+                        workerId: worker.id
+                    },
+                    estadoId: { in: [4, 5] },
+                    fechaFinalizacion: {
+                        gte: fechaInicioMes,
+                        lte: fechaFinMes
+                    }
+                }
+            }),
+
+            prisma.solicitudServicio.findMany({
+                where: {
+                    estadoId: { in: [4, 5] },
+                    fechaFinalizacion: {
+                        gte: fechaInicioMes,
+                        lte: fechaFinMes
+                    },
+                    postulacionSeleccionada: {
+                        workerId: worker.id
+                    }
+                },
+                select: {
+                    postulacionSeleccionada: {
+                        select: {
+                            presupuesto: true
+                        }
+                    }
+                }
+            }),
+
+            prisma.solicitudServicio.count({
+                where: {
+                    postulacionSeleccionada: {
+                        workerId: worker.id
+                    },
+                    estadoId: 3
+                }
+            }),
+
+
+            // TOP3 TTRABAJOS ACTIVOS DEL WORKER
+            prisma.solicitudServicio.findMany({
+                where: {
+                    estadoId:{in: [2,3, 4]} , // estado en contacto. en progreso y esperando calificacion respectivamente"
+                    postulacionSeleccionada: {
+                        worker: {
+                            usuarioId: usuarioId
+                        }
+                    }
+                },
+                take: 3,
+                orderBy: {
+                    fechaCreacion: "desc"
+                },
+                select: {
+                    id: true,
+                    titulo: true,
+                    estadoId: true,
+                    fechaCreacion: true,
+                    desgloseDireccion: true,
+                    postulacionSeleccionada: {
+                        select: {
+                            id: true,
+                            workerId: true,
+                            presupuesto: true
+                        }
+                    },
+                    usuario: {
+                        select: {
+                            nombre: true,
+                            apellido: true
+                        }
+                    }
+                }
+            }),
+
+
+            // NUEVOS TRABAJOS EN LA ZONA
+            prisma.solicitudServicio.findMany({
+                where: {
+                    estadoId: 1, // buscando worker
+                    postulacionSeleccionada: null,
+                    servicio: {
+                        serviciosWorker: {
+                            some: {
+                                workerId: worker.id
+                            }
+                        }
+                    }
+                },
+                take: 3,
+                orderBy: {
+                    fechaCreacion: "desc"
+                },
+                select: {
+                    id: true,
+                    titulo: true,
+                    desgloseDireccion: true,
+                    fechaCreacion: true,
+                    esUrgente: true
+                }
+            }),
+            // 1) cantidad postulaciones enviadas (semana actual)
+            prisma.postulacion.count({
+                where: {
+                    workerId: worker.id,
+                    fechaPostulacion: {
+                        gte: fechaInicioSemana,
+                        lte: fechaFinSemana
+                    }
+                }
+            }),
+
+            // 2) cantidad trabajos aceptados (estado 3 + postulacion de este worker en esta semana)
+            prisma.solicitudServicio.count({
+                where: {
+                    estadoId:{
+                        in: [3, 4, 5]
+                    } ,
+                    postulacionSeleccionada: {
+                        workerId: worker.id,
+                        fechaPostulacion: {
+                            gte: fechaInicioSemana,
+                            lte: fechaFinSemana
+                        }
+                    }
+                }
+            }),
+
+            // 3) cantidad trabajos completados (estado 4 o 5 + finalizados esta semana)
+            prisma.solicitudServicio.count({
+                where: {
+                    estadoId: { in: [4, 5] },
+                    fechaFinalizacion: {
+                        gte: fechaInicioSemana,
+                        lte: fechaFinSemana
+                    },
+                    postulacionSeleccionada: {
+                        workerId: worker.id
+                    }
+                }
+            }),
+
+            // 4) ganancias semanales (mismas condiciones que completados, sumando presupuesto)
+            prisma.solicitudServicio.findMany({
+                where: {
+                    estadoId: { in: [4, 5] },
+                    fechaFinalizacion: {
+                        gte: fechaInicioSemana,
+                        lte: fechaFinSemana
+                    },
+                    postulacionSeleccionada: {
+                        workerId: worker.id
+                    }
+                },
+                select: {
+                    postulacionSeleccionada: {
+                        select: {
+                            presupuesto: true
+                        }
+                    }
+                }
+            })
+        ]);
+
+        const datosWorker = {
+            nombreUsuario: usuario.nombre,
+            trabajosCompletados: usuario.worker.trabajosCompletados,
+            titulo: usuario.worker.tituloProfesional
+    }
+
+
+        const ganancias = solicitudesCerradasMes.reduce((total, solicitud) => {
+            const presupuesto = solicitud.postulacionSeleccionada?.presupuesto ?? 0;
+            return total + Number(presupuesto);
+        }, 0);
+
+        const datosStats = {
+            rating: Number(worker.rating ?? 0),
+            trabajosEsteMes,
+            ganancias,
+            trabajosActivos
+        };
+
+        const gananciasSemana = solicitudesCompletadasSemana.reduce((total, solicitud) => {
+            const presupuesto = solicitud.postulacionSeleccionada?.presupuesto ?? 0;
+            return total + Number(presupuesto);
+        }, 0);
+
+        const resumenSemana = {
+            postulacionesEnviadas: postulacionesSemana,
+            trabajosAceptados: trabajosAceptadosSemana,
+            trabajosCompletados: trabajosCompletadosSemana,
+            ganancias: gananciasSemana
+        };
+
+
+        return res.status(200).send({
+            datosStats,
+            trabajosActivosTop3,
+            nuevosTrabajos,
+            datosWorker,
+             resumenSemana
+        });
+
+    } catch (e) {
+        console.error("Error al traer datos del dashboard del worker:", e);
+        return res.status(500).send({
+            message: "Error interno del servidor"
+        });
+    }
+};
