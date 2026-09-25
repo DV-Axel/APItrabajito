@@ -4,6 +4,9 @@ import {envioCorreoTokenSponsor} from "../data/envioCorreoTokenSponsor.js";
 import bcrypt from "bcrypt";
 import {verifyToken, generateToken} from "../utils/jwt.js";
 import {envioCorreoResetPasswordSponsor} from "../data/envioCorreoResetPasswordSponsor.js";
+import {obtenerSponsorAutenticado} from "../helpers/obtenerSponsorAutenticado.js";
+import {obtenerWorkersAsociadosSponsor} from "../helpers/obtenerWorkersAsociadosSponsor.js";
+import {getDatosGraficoTrabajosMensualesWorkersId} from "../helpers/getDatosGraficoTrabajosMensualesWorkersId.js";
 
 export const registrarSponsor = async (req, res) => {
     try {
@@ -354,9 +357,6 @@ export const loginSponsor = async (req, res) => {
             maxAge: 1000 * 60 * 60 * 24
         })
 
-        console.log("devuelve:", devuelve);
-
-
 
         return res.status(200).json({message: "Login exitoso",});
     } catch (error) {
@@ -368,7 +368,6 @@ export const loginSponsor = async (req, res) => {
 export const extraerDatosSponsor = async (req, res) => {
     const token = req.cookies.token_sponsor;
 
-    console.log("extraerDatosSponsor token:", token);
 
     if (!token) return res.status(401).json({message: "No esta autenticado."})
 
@@ -445,7 +444,6 @@ export const actualizarPerfilSponsor = async (req, res) => {
             representante
         } = req.body;
 
-        console.log(req.body)
 
         if (!nombreComercial || !provincia || !partido || !numeroCalle || !emailEmpresa || !telefonoEmpresa || !calle || !codigoPostal || !representante) {
             return res.status(400).json({message: "Faltan datos obligatorios"});
@@ -641,7 +639,7 @@ export const datosHeaderSponsor = async (req, res) => {
 
                     select: {
                         id: true,
-                        fotoPerfilSponsor:true,
+                        fotoPerfilSponsor: true,
                         razonSocial: true,
                         nombreComercial: true,
                     },
@@ -685,7 +683,7 @@ export const datosHeaderSponsor = async (req, res) => {
 export const decisionSponsoreo = async (req, res) => {
     try {
         const idSolicitudSponsoreo = Number(req.params.id);
-        const { accion } = req.body;
+        const {accion} = req.body;
 
         if (!Number.isInteger(idSolicitudSponsoreo)) {
             return res.status(400).send({
@@ -771,62 +769,158 @@ export const perfilWorker = async (req, res) => {
     try {
         const workerId = Number(req.params.id);
 
-        console.log('workerId', workerId)
-
         if (!workerId || Number.isNaN(workerId)) {
             return res.status(400).send({
                 error: "ID de worker inválido",
             });
         }
 
-        const worker = await prisma.worker.findUnique({
-            where: {
-                id: workerId,
-            },
-
-            select: {
-                id: true,
-                tituloProfesional: true,
-                descripcionProfesional: true,
-                fotoPerfilWorker: true,
-                rating: true,
-                trabajosCompletados: true,
-                fechaRegistroWorker: true,
-
-                usuario: {
-                    select: {
-                        id: true,
-                        nombre: true,
-                        apellido: true,
-                        email: true,
-                        telefono: true,
-                        fotoPerfilUsuario: true,
-                        partido: true,
-                        provincia: true,
-                        localidad: true
-                    }
+        const [worker,
+            trabajosEnCurso,
+            trabajosTotalesActivos,
+            trabajosFinalizados,
+            calificaciones,
+            trabajosRecientes] = await Promise.all([
+            //1) Datos del worker
+            prisma.worker.findUnique({
+                where: {
+                    id: workerId,
                 },
 
-                // Servicios del worker
-                serviciosWorker: {
-                    select: {
-                        id: true,
-                        tieneCertificacion: true,
-                        estaActivo: true,
-                        fechaRegistro: true,
+                select: {
+                    id: true,
+                    tituloProfesional: true,
+                    descripcionProfesional: true,
+                    fotoPerfilWorker: true,
+                    rating: true,
+                    trabajosCompletados: true,
+                    fechaRegistroWorker: true,
 
-                        servicio: {
-                            select: {
-                                id: true,
-                                nombre: true,
-                                icono: true,
-                                color: true
+                    usuario: {
+                        select: {
+                            id: true,
+                            nombre: true,
+                            apellido: true,
+                            email: true,
+                            telefono: true,
+                            partido: true,
+                            provincia: true,
+                            localidad: true
+                        }
+                    },
+
+                    calificacionesWorker: {
+                        select: {
+                            puntuacion: true
+                        }
+                    },
+
+                    // Servicios del worker
+                    serviciosWorker: {
+                        select: {
+                            servicio: {
+                                select: {
+                                    nombre: true,
+                                }
                             }
                         }
                     }
+                },
+            }),
+
+            //2) Trabajos en curso
+            prisma.solicitudServicio.count({
+                where: {
+                    estadoId: 3,
+                    postulacionSeleccionada: {
+                        workerId: workerId,
+                    },
+                },
+            }),
+
+            //3) saco estos datos para la tasa de exito que la calculo afuera.
+            //trabajos totales activos
+            prisma.solicitudServicio.count({
+                where: {
+                    estadoId: {in: [3, 4, 5]},
+                    postulacionSeleccionada: {
+                        workerId: workerId,
+                    },
+                },
+            }),
+
+            //4)
+            //Trabajos finalizados / esperando calificación
+            prisma.solicitudServicio.count({
+                where: {
+                    estadoId: {in: [4, 5]},
+                    postulacionSeleccionada: {
+                        workerId: workerId,
+                    },
+                },
+            }),
+
+
+            // 5) Calificaciones agrupadas por estrellas
+            prisma.calificacionWorker.groupBy({
+                by: ["puntuacion"],
+                where: {workerId},
+                _count: {_all: true}
+            }),
+
+            // 6)Trabajos Recientes
+            prisma.solicitudServicio.findMany({
+                where: {
+                    postulacionSeleccionada: {
+                        workerId: workerId,
+                    },
+                },
+                select: {
+                    titulo: true,
+                    desgloseDireccion: true,
+                    estadoId: true,
+                    calificacionesWorker:{
+                        select:{
+                            puntuacion: true
+                        },
+                        take:1
+                    },
+                    usuario: {
+                        select: {
+                            nombre: true,
+                            apellido: true
+                        }
+                    },
+                    postulacionSeleccionada: {
+                        select: {
+                            fechaPostulacion: true
+                        }
+                    }
                 }
-            },
-        });
+            })
+        ])
+
+        const datosGraficos = await getDatosGraficoTrabajosMensualesWorkersId([workerId])
+        console.log(datosGraficos)
+
+        const tasaFinalizacion =
+            trabajosTotalesActivos === 0
+                ? 0
+                : (trabajosFinalizados / trabajosTotalesActivos) * 100;
+
+        const resumenCalificaciones = {1: 0, 2: 0, 3: 0, 4: 0, 5: 0};
+
+        const trabajosRecientesNormalizados = trabajosRecientes.map(t => ({
+            ...t,
+            calificacionWorker: t.calificacionesWorker[0] ?? null
+        }));
+
+        for (const c of calificaciones) {
+            const estrella = Math.round(c.puntuacion);
+            if (estrella >= 1 && estrella <= 5) {
+                resumenCalificaciones[estrella] = c._count._all;
+            }
+        }
 
         if (!worker) {
             return res.status(404).send({
@@ -834,7 +928,14 @@ export const perfilWorker = async (req, res) => {
             });
         }
 
-        return res.status(200).send(worker);
+        return res.status(200).send({
+            worker,
+            tasaFinalizacion,
+            trabajosEnCurso,
+            datosGraficos,
+            calificacionesPorEstrellas: resumenCalificaciones,
+            trabajosRecientes
+        });
     } catch (error) {
         console.error("perfilWorker error:", error);
 
@@ -845,16 +946,15 @@ export const perfilWorker = async (req, res) => {
 };
 
 
+export const workersBySponsorId = async (req, res) => {
 
-export const workersBySponsorId = async(req,res) => {
-
-    try{
+    try {
 
         const sponsorId = Number(req.params.id);
 
         console.log(sponsorId)
 
-        if(!sponsorId || Number.isNaN(sponsorId)){
+        if (!sponsorId || Number.isNaN(sponsorId)) {
             return res.status(400).send({
                 error: "ID de sponsor inválido",
             });
@@ -922,14 +1022,14 @@ export const workersBySponsorId = async(req,res) => {
 
         console.log(workers)
 
-        if(!workers){
+        if (!workers) {
             return res.status(400).send({
                 error: "No se encontraron workers asociados al sponsor",
             })
         }
 
         return res.status(200).send(workers)
-    }catch (error){
+    } catch (error) {
         console.error("workersBySponsorId error:", error);
 
         return res.status(500).send({
@@ -937,3 +1037,202 @@ export const workersBySponsorId = async(req,res) => {
         });
     }
 }
+
+
+export const dashboardDataSponsor = async (req, res) => {
+    try {
+        const sponsor = await obtenerSponsorAutenticado(req);
+
+        if (!sponsor) {
+            return res.status(401).json({error: "No está autenticado"});
+        }
+
+        const workersAsociadosId = await obtenerWorkersAsociadosSponsor(sponsor.id);
+
+        const [
+            trabajadoresActivos,
+            trabajosCurso,
+            trabajosFinalizados,
+            solicitudesPendientes,
+            calificacionPromedio,
+            trabajosTotalesActivos,
+            postulacionesRechazadas,
+            top4TrabajadoresRating,
+            solicitudesRecientes
+        ] = await Promise.all([
+            // 1) Workers activos
+            prisma.sponsor_worker.count({
+                where: {
+                    sponsorId: sponsor.id,
+                    estadoId: 8,
+                },
+            }),
+
+            // 2) Trabajos en curso
+            prisma.solicitudServicio.count({
+                where: {
+                    estadoId: 3,
+                    postulacionSeleccionada: {
+                        workerId: {
+                            in: workersAsociadosId,
+                        },
+                    },
+                },
+            }),
+
+            // 3) Trabajos finalizados / esperando calificación
+            prisma.solicitudServicio.count({
+                where: {
+                    estadoId: {in: [4, 5]},
+                    postulacionSeleccionada: {
+                        workerId: {
+                            in: workersAsociadosId,
+                        },
+                    },
+                },
+            }),
+
+            // 4) Solicitudes pendientes de aprobación
+            prisma.sponsor_worker.count({
+                where: {
+                    sponsorId: sponsor.id,
+                    estadoId: 7,
+                },
+            }),
+
+            // 5) calificacion promedio de los workers asociados
+            prisma.worker.aggregate({
+                where: {
+                    id: {in: workersAsociadosId},
+                    trabajosCompletados: {gt: 0} // Solo trabajadores con al menos un trabajo completado
+                },
+                _avg: {
+                    rating: true,
+                },
+            }),
+
+            // 6) trabajos totales activos
+            prisma.solicitudServicio.count({
+                where: {
+                    estadoId: {in: [3, 4, 5]},
+                    postulacionSeleccionada: {
+                        workerId: {
+                            in: workersAsociadosId,
+                        },
+                    },
+                },
+            }),
+
+            // 7) postulaciones rechazadas
+            prisma.postulacion.count({
+                where: {
+                    estadoId: 6,
+                    workerId: {
+                        in: workersAsociadosId,
+                    },
+                },
+            }),
+
+            // 8) Top 4 trabajadores por rating
+            prisma.worker.findMany({
+                where: {
+                    id: {in: workersAsociadosId},
+                    estadoId: {in: [8, 9, 10]},
+                    trabajosCompletados: {gt: 0} // Solo trabajadores con al menos un trabajo completado
+                },
+                orderBy: {
+                    rating: "desc",
+                },
+                take: 4,
+                select: {
+                    id: true,
+                    fotoPerfilWorker: true,
+                    rating: true,
+                    estadoId: true,
+                    trabajosCompletados: true,
+                    serviciosWorker: {
+                        select: {
+                            servicio: {
+                                select: {
+                                    nombre: true,
+                                },
+                            },
+                        },
+                    },
+                    usuario: {
+                        select: {
+                            nombre: true,
+                            apellido: true,
+                        },
+                    },
+                },
+            }),
+
+            // 9) Solicitudes recientes
+            prisma.sponsor_worker.findMany({
+                where: {
+                    sponsorId: sponsor.id,
+                    estadoId: {in: [7, 8, 9, 10]}, // pendientes / activas / etc
+                },
+                orderBy: {
+                    id: "desc",
+                },
+                take: 3,
+                select: {
+                    id: true,
+                    estadoId: true,
+                    worker: {
+                        select: {
+                            id: true,
+                            fechaRegistroWorker: true,
+                            fotoPerfilWorker: true,
+                            serviciosWorker: {
+                                select: {
+                                    servicio: {
+                                        select: {
+                                            nombre: true,
+                                        },
+                                    },
+                                },
+                            },
+                            usuario: {
+                                select: {
+                                    nombre: true,
+                                    apellido: true,
+                                },
+                            },
+                        },
+                    },
+                },
+            }),
+        ]);
+
+        //Gráfico últimos 6 meses
+        const datosGraficos = await getDatosGraficoTrabajosMensualesWorkersId(workersAsociadosId)
+
+        const tasaFinalizacion =
+            trabajosTotalesActivos === 0
+                ? 0
+                : (trabajosFinalizados / trabajosTotalesActivos) * 100;
+
+        return res.status(200).json({
+            trabajadoresActivos,
+            trabajosCurso,
+            trabajosFinalizados,
+            solicitudesPendientes,
+            datosGraficos,
+            calificacionPromedio,
+            postulacionesRechazadas,
+            top4TrabajadoresRating,
+            solicitudesRecientes,
+            nombreSponsor: sponsor.nombreComercial,
+            tasaFinalizacion: Number(tasaFinalizacion.toFixed(0))
+        });
+    } catch (error) {
+        console.error("dashboardDataSponsor error:", error);
+
+        return res.status(500).json({
+            error: "Error interno del servidor",
+        });
+    }
+};

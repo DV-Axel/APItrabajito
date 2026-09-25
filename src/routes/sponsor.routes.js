@@ -14,7 +14,8 @@ import {
     datosHeaderSponsor,
     decisionSponsoreo,
     perfilWorker,
-    workersBySponsorId
+    workersBySponsorId,
+    dashboardDataSponsor
 } from '../controllers/sponsor.controller.js';
 import {uploadSponsorFiles} from '../middlewares/files/uploadSponsorFiles.js';
 
@@ -34,6 +35,7 @@ sponsorRouter.get('/datos-header-sponsor/:id', datosHeaderSponsor)
 sponsorRouter.patch('/decidir-solicitud-sponsoreo/:id', decisionSponsoreo)
 sponsorRouter.get('/perfil-worker/:id', perfilWorker)
 sponsorRouter.get('/workers-por-Sponsor/:id', workersBySponsorId)
+sponsorRouter.get('/dashboard-data', dashboardDataSponsor)
 
 //Cookie
 sponsorRouter.get('/me', extraerDatosSponsor)
