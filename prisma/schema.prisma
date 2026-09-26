@@ -156,6 +156,8 @@ model SolicitudServicio {
   acuerdoRequester      Boolean   @default(false)
   finalizadoWorker      Boolean   @default(false)
   finalizadoRequester   Boolean   @default(false)
+  workerCalificado        Boolean   @default(false)
+  requesterCalificado     Boolean   @default(false)
   fechaFinalizacion     DateTime?
 
   usuarioId                 Int

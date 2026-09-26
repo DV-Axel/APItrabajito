@@ -1511,7 +1511,7 @@ export const setConfirmacionTrabajoFinalizado = async (req, res) => {
         };
 
         if (nowCompletedByBoth) {
-            updateData.estadoId = 4;
+            updateData.estadoId = 5;
             updateData.fechaFinalizacion = new Date();
 
             if (!alreadyCompletedByBoth && solicitud.postulacionSeleccionada?.worker?.id) {

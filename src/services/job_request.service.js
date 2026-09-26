@@ -34,7 +34,6 @@ export const calificarTrabajo = async ({
 };
 
 
-
 const calificarWorker = async ({
                                    solicitudId,
                                    postulacionSeleccionadaId,
@@ -102,7 +101,7 @@ const calificarWorker = async ({
                 id: solicitudId,
             },
             data: {
-                estadoId: 5,
+                workerCalificado: true,
             },
         });
 
@@ -114,9 +113,6 @@ const calificarWorker = async ({
         calificacion: resultado,
     };
 };
-
-
-
 
 
 const calificarRequester = async ({
@@ -195,7 +191,7 @@ const calificarRequester = async ({
                 id: solicitudId,
             },
             data: {
-                estadoId: 5,
+                requesterCalificado: true,
             },
         });
 
