@@ -44,7 +44,7 @@ export const jobRequestRouter = Router();
 jobRequestRouter.get('/servicios', getServicios);
 jobRequestRouter.get('/traer-preguntas/:id', getPreguntasSerivicio);
 jobRequestRouter.post('/publicar-servicio', cargarFotosServicios.array('fotos'), setPublicarServicio);
-jobRequestRouter.get('/solicitudes-usuario/:id', getSolcitudesByUsuarioId);
+jobRequestRouter.get('/solicitudes-usuario', getSolcitudesByUsuarioId);
 jobRequestRouter.get('/detalle/:id', getSolicitudBySolcitudId);
 jobRequestRouter.post('/cancelar-solicitud/:id', setCancelarSolicitud);
 jobRequestRouter.put("/actualizar-solicitud/:id", cargarFotosServicios.array("fotos"), setActualizarSolicitud);

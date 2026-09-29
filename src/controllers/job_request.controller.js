@@ -115,7 +115,7 @@ export const setPublicarServicio = async (req, res) => {
 
         await prisma.usuario.update({
             where: {id: usuarioIdNum},
-            data:{
+            data: {
                 trabajosSolicitados: {increment: 1}
             }
         })
@@ -129,7 +129,9 @@ export const setPublicarServicio = async (req, res) => {
 
 export const getSolcitudesByUsuarioId = async (req, res) => {
     try {
-        const {id} = req.params;
+
+        const usuarioAutenticado = await obtenerUsuarioAutenticado(req)
+        const id = usuarioAutenticado?.id;
 
         if (!id) {
             return res.status(400).json({error: "Falta el parámetro id"});
@@ -165,27 +167,51 @@ export const getSolicitudBySolcitudId = async (req, res) => {
         const usuarioId = usuario.id;
         const workerId = usuario?.worker?.id;
 
-        const solicitud = await prisma.solicitudServicio.findUnique({
-            where: {
-                id: Number(id),
-            },
-            include: {
-                servicio: true,
-                estado: true,
-                usuario: true,
-                calificacionesWorker: true,
-                calificacionesSolicitante: true,
-                postulacionSeleccionada: {
-                    include: {
-                        worker: {
-                            include: {
-                                usuario: true
+        const [solicitud,
+            top3Postulaciones] = await Promise.all([
+
+            prisma.solicitudServicio.findUnique({
+                where: {
+                    id: Number(id),
+                },
+                include: {
+                    servicio: true,
+                    estado: true,
+                    usuario: true,
+                    calificacionesWorker: true,
+                    calificacionesSolicitante: true,
+                    postulacionSeleccionada: {
+                        include: {
+                            worker: {
+                                include: {
+                                    usuario: true
+                                }
                             }
                         }
                     }
-                }
-            },
-        });
+                },
+            }),
+
+            prisma.postulacion.findMany({
+                where: {
+                    solicitudServicioId: Number(id),
+                },
+                orderBy: {
+                    presupuesto: "asc",
+                },
+                take: 3,
+                include: {
+                    worker: {
+                        include: {
+                            usuario: true,
+                        },
+                    },
+                },
+            })
+
+
+        ])
+
 
         if (!solicitud) {
             return res.status(404).json({
@@ -211,7 +237,8 @@ export const getSolicitudBySolcitudId = async (req, res) => {
         return res.status(200).json({
             ...solicitud,
             yaPostulado,
-            esPropietario
+            esPropietario,
+            top3Postulaciones
         });
     } catch (error) {
         console.error("Error al obtener solicitud por id:", error);
@@ -1181,7 +1208,7 @@ export const getPostulacionById = async (req, res) => {
             });
         }
 
-        return res.status(200).json({postulacion})
+        return res.status(200).json(postulacion)
     } catch (error) {
         console.error("Error al obtener postulacion por id:", error);
 
@@ -1492,7 +1519,8 @@ export const setConfirmacionTrabajoFinalizado = async (req, res) => {
                         }
                     }
                 }
-            }        });
+            }
+        });
 
         if (!solicitud) {
             return res.status(404).json({
