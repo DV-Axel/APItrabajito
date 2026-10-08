@@ -1208,7 +1208,7 @@ export const getPostulacionById = async (req, res) => {
             });
         }
 
-        return res.status(200).json(postulacion)
+        return res.status(200).json(postulacion )
     } catch (error) {
         console.error("Error al obtener postulacion por id:", error);
 
