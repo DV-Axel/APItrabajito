@@ -2,7 +2,6 @@ import {Router} from 'express';
 import {
     deleteUser,
     getDatosDashboard,
-    getDatosGraficoTrabajosMensuales,
     getAllUsers,
     getPerfilByUsuarioId,
     setRequestService,
@@ -26,7 +25,6 @@ userRouter.put('/:id', validateSchema(idSchema, "params"), updateUser)
 userRouter.delete('/:id', validateSchema(idSchema, "params"), validateSchema(updateUserSchema), deleteUser);
 userRouter.post('/seleccionar-worker', selectWorker);
 userRouter.put('/actualizar-atributo/:id', updateDataUser)
-userRouter.get('/grafico-trabajos-mensuales', getDatosGraficoTrabajosMensuales);
 userRouter.get('/calificaciones', getCalificacionesEnviadasRecibidas);
 
 

@@ -347,6 +347,49 @@ export const getDatosDashboard = async (req, res) => {
         const usuario = await obtenerUsuarioAutenticado(req);
         const usuarioId = usuario?.id;
 
+        //Esto es para el gráfico de barras del dashboard
+        const hoy = new Date();
+        const inicioMesActual = new Date(hoy.getFullYear(), hoy.getMonth(), 1);
+        const fechaDesde = new Date(inicioMesActual.getFullYear(), inicioMesActual.getMonth() - 5, 1);
+
+        if (!usuarioId || isNaN(usuarioId)) {
+            return res.status(400).json({error: "Usuario autenticado inválido"});
+        }
+
+        const solicitudes = await prisma.solicitudServicio.findMany({
+            where: {
+                usuarioId: Number(usuarioId),
+                fechaCreacion: {
+                    gte: fechaDesde
+                }
+            },
+            select: {
+                fechaCreacion: true
+            }
+        });
+
+        const meses = [];
+        const mapaMeses = new Map();
+
+        for (let i = 0; i < 6; i++) {
+            const fecha = new Date(fechaDesde.getFullYear(), fechaDesde.getMonth() + i, 1);
+            const key = `${fecha.getFullYear()}-${String(fecha.getMonth() + 1).padStart(2, "0")}`;
+            const label = fecha.toLocaleString("es-AR", {month: "long"});
+            meses.push({key, mes: label, cantidad: 0});
+            mapaMeses.set(key, meses[i]);
+        }
+
+        for (const solicitud of solicitudes) {
+            const fecha = new Date(solicitud.fechaCreacion);
+            const key = `${fecha.getFullYear()}-${String(fecha.getMonth() + 1).padStart(2, "0")}`;
+
+            if (mapaMeses.has(key)) {
+                mapaMeses.get(key).cantidad += 1;
+            }
+        }
+
+        const datosGrafico = meses.map(({ mes, cantidad }) => ({ mes, cantidad }))
+
         const datosDashboard = await prisma.usuario.findUnique({
             where: { id: usuarioId },
             select: {
@@ -424,14 +467,14 @@ export const getDatosDashboard = async (req, res) => {
             trabajosSolicitados: datosDashboard.trabajosSolicitados,
             solicitudesCompletadas: datosDashboard._count.solicitudServicios,
             solicitudServiciosActivas: datosDashboard.solicitudServicios,
-            ultimasPostulaciones
+            ultimasPostulaciones,
+            nombreUsuario: usuario.nombre,
+            datosGrafico
         };
 
         return res.status(200).json(respuesta);
 
-        console.log("datosDashboard:", datosDashboard);
 
-        return res.status(200).json(datosDashboard);
 
     } catch (error) {
         return res.status(500).json({
@@ -441,59 +484,6 @@ export const getDatosDashboard = async (req, res) => {
     }
 };
 
-export const getDatosGraficoTrabajosMensuales = async (req, res) => {
-    try {
-        const usuario = await obtenerUsuarioAutenticado(req);
-        const usuarioId = usuario?.id;
-
-        if (!usuarioId || isNaN(usuarioId)) {
-            return res.status(400).json({ error: "Usuario autenticado inválido" });
-        }
-
-        const hoy = new Date();
-        const inicioMesActual = new Date(hoy.getFullYear(), hoy.getMonth(), 1);
-        const fechaDesde = new Date(inicioMesActual.getFullYear(), inicioMesActual.getMonth() - 5, 1);
-
-        const solicitudes = await prisma.solicitudServicio.findMany({
-            where: {
-                usuarioId: Number(usuarioId),
-                fechaCreacion: {
-                    gte: fechaDesde
-                }
-            },
-            select: {
-                fechaCreacion: true
-            }
-        });
-
-        const meses = [];
-        const mapaMeses = new Map();
-
-        for (let i = 0; i < 6; i++) {
-            const fecha = new Date(fechaDesde.getFullYear(), fechaDesde.getMonth() + i, 1);
-            const key = `${fecha.getFullYear()}-${String(fecha.getMonth() + 1).padStart(2, "0")}`;
-            const label = fecha.toLocaleString("es-AR", { month: "long" });
-            meses.push({ key, mes: label, cantidad: 0 });
-            mapaMeses.set(key, meses[i]);
-        }
-
-        for (const solicitud of solicitudes) {
-            const fecha = new Date(solicitud.fechaCreacion);
-            const key = `${fecha.getFullYear()}-${String(fecha.getMonth() + 1).padStart(2, "0")}`;
-
-            if (mapaMeses.has(key)) {
-                mapaMeses.get(key).cantidad += 1;
-            }
-        }
-
-        return res.status(200).json(meses.map(({ mes, cantidad }) => ({ mes, cantidad })));
-    } catch (error) {
-        return res.status(500).json({
-            error: "Error al obtener datos del gráfico de trabajos mensuales",
-            details: error.message
-        });
-    }
-};
 
 
 export const getCalificacionesEnviadasRecibidas = async (req, res) => {
