@@ -246,11 +246,13 @@ export const registrarWorker = async (req, res) => {
 
 export const traerPerfilWorker = async (req, res) => {
     try {
-        const {id} = req.params;
+
+        const usuario = await obtenerUsuarioAutenticado(req);
+        const idWorker = usuario?.worker?.id;
 
         const worker = await prisma.worker.findUnique({
             where: {
-                id: Number(id),
+                id: Number(idWorker),
             },
             include: {
                 usuario: true,
@@ -285,13 +287,15 @@ export const traerPerfilWorker = async (req, res) => {
 export const actualizarPerfilWorker = async (req, res) => {
     try {
         const {
-            workerId,
             tituloProfesional,
             descripcionProfesional,
             zonasTrabajo,
             diasTrabajo,
             turnosTrabajo,
         } = req.body;
+
+        const usuario = await obtenerUsuarioAutenticado(req);
+        const workerId = usuario?.worker?.id;
 
         if (
             !workerId ||

@@ -63,11 +63,13 @@ export const setPublicarServicio = async (req, res) => {
             esUrgente,
             preguntasEspecificas,
             desgloseDireccion,
-            usuarioId
         } = req.body;
 
+        const usuario = await obtenerUsuarioAutenticado(req);
+        const usuarioId = usuario?.id
+
         // Validaciones básicas
-        if (!servicio || !titulo || !descripcion || !desgloseDireccion || !usuarioId) {
+        if (!titulo || !descripcion || !desgloseDireccion || !usuarioId) {
             return res.status(400).json({
                 error: "Faltan campos obligatorios (servicio, titulo, descripcion, desgloseDireccion, usuarioId)"
             });
@@ -284,8 +286,6 @@ export const setCancelarSolicitud = async (req, res) => {
 
 export const setActualizarSolicitud = async (req, res) => {
     try {
-        console.log("BODY ACTUALIZAR:", req.body)
-        console.log("FILES ACTUALIZAR:", req.files)
 
         const {id} = req.params
 
@@ -296,10 +296,12 @@ export const setActualizarSolicitud = async (req, res) => {
             esUrgente,
             preguntasEspeccificas,
             desgloseDireccion,
-            usuarioId,
             servicioId,
             fotosExistentes, // <- viene del front como string JSON
         } = req.body
+
+        const usuario = await obtenerUsuarioAutenticado(req)
+        const usuarioId = usuario?.id
 
         if (!id) {
             return res

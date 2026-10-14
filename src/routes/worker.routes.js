@@ -13,7 +13,7 @@ import {
 export const workerRouter = Router();
 
 workerRouter.post("/registrar-worker", uploadWorkerPhoto, registrarWorker);
-workerRouter.get("/perfil-worker/:id", traerPerfilWorker)
+workerRouter.get("/perfil-worker", traerPerfilWorker)
 workerRouter.put("/actualizar-perfil", actualizarPerfilWorker)
 workerRouter.get("/trabajos-disponibles", traerTrabajosDisponibles)
 workerRouter.get("/trabajos-postulado", traerTrabajosPostulado)

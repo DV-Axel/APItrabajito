@@ -397,29 +397,90 @@ export const extraerDatosSponsor = async (req, res) => {
 
 export const perfilSponsor = async (req, res) => {
     try {
-        const sponsorId = Number(req.params.id); // <-- aquí obtienes el id
+        const sponsorAutenticado = await obtenerSponsorAutenticado(req);
+        const sponsorId = sponsorAutenticado?.id;
 
         if (isNaN(sponsorId)) {
-            return res.status(400).json({message: "ID inválido"});
+            return res.status(400).json({ message: "ID inválido" });
         }
 
         const sponsor = await prisma.sponsor.findUnique({
-            where: {id: sponsorId},
+            where: { id: sponsorId },
             include: {
-                sponsorServicios: {
-                    include: {servicio: true}
+                sponsorServicios: { include: { servicio: true } },
+                sponsorWorkers: {
+                    include: {
+                        worker: { select: { id: true, rating: true, trabajosCompletados: true } },
+                        estado: { select: { nombre: true } }
+                    }
                 }
             }
         });
 
         if (!sponsor) {
-            return res.status(404).json({message: "Sponsor no encontrado"});
+            return res.status(404).json({ message: "Sponsor no encontrado" });
         }
 
-        return res.status(200).json(sponsor);
+        const sponsorWorkers = sponsor.sponsorWorkers ?? [];
+        const workerIds = sponsorWorkers.map(sw => sw.workerId);
+
+        const trabajadoresActivos = sponsorWorkers.filter(sw =>
+            sw.estado?.nombre === "WORKER_ACTIVO"
+        ).length;
+
+        const trabajosCompletados = sponsorWorkers.reduce(
+            (acc, sw) => acc + (sw.worker?.trabajosCompletados ?? 0),
+            0
+        );
+
+        const calificacionPromedio =
+            sponsorWorkers.length > 0
+                ? sponsorWorkers.reduce((acc, sw) => acc + (sw.worker?.rating ?? 0), 0) / sponsorWorkers.length
+                : 0;
+
+        // Solicitudes asociadas a workers de este sponsor (cuando fueron seleccionados)
+        const solicitudes = workerIds.length
+            ? await prisma.solicitudServicio.findMany({
+                where: {
+                    postulacionSeleccionada: {
+                        workerId: { in: workerIds }
+                    }
+                },
+                select: {
+                    id: true,
+                    finalizadoWorker: true,
+                    finalizadoRequester: true
+                }
+            })
+            : [];
+
+        const trabajosTotales = solicitudes.length;
+        const trabajosFinalizados = solicitudes.filter(
+            s => s.finalizadoWorker && s.finalizadoRequester
+        ).length;
+
+        const tasaFinalizacion =
+            trabajosTotales > 0 ? (trabajosFinalizados / trabajosTotales) * 100 : 0;
+
+        const fechaRegistro = new Date(sponsor.fechaRegistro);
+        const hoy = new Date();
+        const mesesComoSponsor =
+            (hoy.getFullYear() - fechaRegistro.getFullYear()) * 12 +
+            (hoy.getMonth() - fechaRegistro.getMonth());
+
+        return res.status(200).json({
+            ...sponsor,
+            resumen: {
+                trabajadoresActivos,
+                trabajosCompletados,
+                calificacionPromedio: Number(calificacionPromedio.toFixed(2)),
+                tasaFinalizacion: Number(tasaFinalizacion.toFixed(2)),
+                mesesComoSponsor
+            }
+        });
     } catch (error) {
         console.error("perfilSponsor error:", error);
-        return res.status(500).json({message: "Error interno"});
+        return res.status(500).json({ message: "Error interno" });
     }
 };
 
@@ -535,7 +596,8 @@ export const busquedaSponsorPorIdentificacion = async (req, res) => {
 
 export const pendientesSponsoreo = async (req, res) => {
     try {
-        const {id} = req.params
+        const sponsorAutenticado = await obtenerSponsorAutenticado(req);
+        const id = sponsorAutenticado?.id
 
         // Validaciones
         if (!id) {
@@ -622,7 +684,8 @@ export const pendientesSponsoreo = async (req, res) => {
 
 export const datosHeaderSponsor = async (req, res) => {
     try {
-        const sponsorId = Number(req.params.id);
+        const sponsorLogeado = await obtenerSponsorAutenticado(req);
+        const sponsorId = Number(sponsorLogeado?.id);
 
         if (!sponsorId || Number.isNaN(sponsorId)) {
             return res.status(400).send({
@@ -879,11 +942,11 @@ export const perfilWorker = async (req, res) => {
                     titulo: true,
                     desgloseDireccion: true,
                     estadoId: true,
-                    calificacionesWorker:{
-                        select:{
+                    calificacionesWorker: {
+                        select: {
                             puntuacion: true
                         },
-                        take:1
+                        take: 1
                     },
                     usuario: {
                         select: {
@@ -950,7 +1013,8 @@ export const workersBySponsorId = async (req, res) => {
 
     try {
 
-        const sponsorId = Number(req.params.id);
+        const sponsor = await obtenerSponsorAutenticado(req);
+        const sponsorId = Number(sponsor?.id);
 
         console.log(sponsorId)
 

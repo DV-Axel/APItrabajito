@@ -30,16 +30,16 @@ sponsorRouter.post('/contrasenia-olvidada', contraseñaOlvidada)
 sponsorRouter.post('/cambiar-contrasenia', cambiarContrasenia)
 sponsorRouter.post('/login-sponsor', loginSponsor)
 sponsorRouter.get('/buscar-sponsor-por-identificacion', busquedaSponsorPorIdentificacion)
-sponsorRouter.get('/pendientes-sponsoreo/:id', pendientesSponsoreo)
-sponsorRouter.get('/datos-header-sponsor/:id', datosHeaderSponsor)
+sponsorRouter.get('/pendientes-sponsoreo', pendientesSponsoreo)
+sponsorRouter.get('/datos-header-sponsor', datosHeaderSponsor)
 sponsorRouter.patch('/decidir-solicitud-sponsoreo/:id', decisionSponsoreo)
 sponsorRouter.get('/perfil-worker/:id', perfilWorker)
-sponsorRouter.get('/workers-por-Sponsor/:id', workersBySponsorId)
+sponsorRouter.get('/workers-por-Sponsor', workersBySponsorId)
 sponsorRouter.get('/dashboard-data', dashboardDataSponsor)
 
 //Cookie
 sponsorRouter.get('/me', extraerDatosSponsor)
 
-sponsorRouter.get('/obtener-sponsor/:id', perfilSponsor)
+sponsorRouter.get('/obtener-sponsor', perfilSponsor)
 sponsorRouter.put('/actualizar-perfil-sponsor/:id', uploadSponsorFiles, actualizarPerfilSponsor)
 export default sponsorRouter

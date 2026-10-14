@@ -3,6 +3,7 @@ import { verifyToken } from "../utils/jwt.js";
 export const obtenerUsuarioAutenticado = async (req) => {
     const token = req.cookies.token_user;
 
+
     if (!token) {
         throw new Error("No está autenticado.");
     }
