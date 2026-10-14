@@ -401,24 +401,24 @@ export const perfilSponsor = async (req, res) => {
         const sponsorId = sponsorAutenticado?.id;
 
         if (isNaN(sponsorId)) {
-            return res.status(400).json({ message: "ID inválido" });
+            return res.status(400).json({message: "ID inválido"});
         }
 
         const sponsor = await prisma.sponsor.findUnique({
-            where: { id: sponsorId },
+            where: {id: sponsorId},
             include: {
-                sponsorServicios: { include: { servicio: true } },
+                sponsorServicios: {include: {servicio: true}},
                 sponsorWorkers: {
                     include: {
-                        worker: { select: { id: true, rating: true, trabajosCompletados: true } },
-                        estado: { select: { nombre: true } }
+                        worker: {select: {id: true, rating: true, trabajosCompletados: true}},
+                        estado: {select: {nombre: true}}
                     }
                 }
             }
         });
 
         if (!sponsor) {
-            return res.status(404).json({ message: "Sponsor no encontrado" });
+            return res.status(404).json({message: "Sponsor no encontrado"});
         }
 
         const sponsorWorkers = sponsor.sponsorWorkers ?? [];
@@ -443,7 +443,7 @@ export const perfilSponsor = async (req, res) => {
             ? await prisma.solicitudServicio.findMany({
                 where: {
                     postulacionSeleccionada: {
-                        workerId: { in: workerIds }
+                        workerId: {in: workerIds}
                     }
                 },
                 select: {
@@ -480,7 +480,7 @@ export const perfilSponsor = async (req, res) => {
         });
     } catch (error) {
         console.error("perfilSponsor error:", error);
-        return res.status(500).json({ message: "Error interno" });
+        return res.status(500).json({message: "Error interno"});
     }
 };
 
@@ -1294,6 +1294,109 @@ export const dashboardDataSponsor = async (req, res) => {
         });
     } catch (error) {
         console.error("dashboardDataSponsor error:", error);
+
+        return res.status(500).json({
+            error: "Error interno del servidor",
+        });
+    }
+};
+
+export const calificacionesWorker = async (req, res) => {
+    try {
+        const {id} = req.params;
+        const distribucionBase = { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 };
+
+        if (!id || isNaN(Number(id))) {
+            return res.status(400).json({
+                error: "ID de worker inválido",
+            });
+        }
+
+        const [calificaciones, worker] = await Promise.all([
+
+            prisma.calificacionWorker.findMany({
+                where: {workerId: Number(id)},
+                orderBy: {fechaCalificacion: "desc"},
+                select: {
+                    id: true,
+                    puntuacion: true,
+                    comentario: true,
+                    fechaCalificacion: true,
+                    solicitudServicio: {
+                        select: {
+                            titulo: true,
+                            usuario: {
+                                select: {
+                                    fotoPerfilUsuario: true,
+                                    nombre: true,
+                                    apellido: true,
+                                }
+                            },
+                            servicio: {
+                                select: {
+                                    nombre: true,
+                                }
+                            }
+                        }
+                    }
+                }
+            }),
+
+            prisma.worker.findUnique({
+                where: { id: Number(id) },
+                select: {
+                    id: true,
+                    rating: true,
+                    trabajosCompletados: true,
+                    fotoPerfilWorker: true,
+                    usuario: {
+                        select: {
+                            nombre: true,
+                            apellido: true,
+                        },
+                    },
+                    serviciosWorker: { // ojo: en schema está en minúscula
+                        select: {
+                            servicio: {
+                                select: {
+                                    nombre: true,
+                                },
+                            },
+                        },
+                    },
+                },
+            })
+        ]);
+
+
+        for (const calificacion of calificaciones) {
+            const estrella = Math.round(Number(calificacion.puntuacion));
+            if (estrella >= 1 && estrella <= 5) {
+                distribucionBase[estrella] += 1;
+            }
+        }
+
+        const totalCalificaciones = calificaciones.length;
+
+        const distribucionCalificaciones = [5, 4, 3, 2, 1].map((estrellas) => {
+            const cantidad = distribucionBase[estrellas];
+            const porcentaje =
+                totalCalificaciones === 0
+                    ? 0
+                    : Math.round((cantidad / totalCalificaciones) * 100);
+
+            return { estrellas, cantidad, porcentaje };
+        });
+
+        return res.status(200).json({
+            calificaciones,
+            worker,
+            distribucionCalificaciones,
+        });
+
+
+    } catch (error) {
+        console.error("CalificacionesWorker error:", error);
 
         return res.status(500).json({
             error: "Error interno del servidor",
