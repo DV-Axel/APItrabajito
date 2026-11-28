@@ -2,7 +2,7 @@ import {prisma} from "../data/prisma.js";
 import {parseIfString} from "../data/helpers.js";
 import {envioCorreoRegistroWorker} from "../data/envioCorreoRegistroWorker.js";
 import {envioCorreoAvisoSponsorNuevoWorker} from "../data/envioCorreoAvisoSponsorNuevoWorker.js"
-import { obtenerUsuarioAutenticado } from "../helpers/obtenerUsuarioAutenticado.js";
+import {obtenerUsuarioAutenticado} from "../helpers/obtenerUsuarioAutenticado.js";
 import {obtenerServiciosWorkerDisponiblesByWorkerId} from "../helpers/obtenerServiciosWorkerDisponiblesByWorkerId.js";
 
 export const registrarWorker = async (req, res) => {
@@ -243,7 +243,6 @@ export const registrarWorker = async (req, res) => {
 };
 
 
-
 export const traerPerfilWorker = async (req, res) => {
     try {
 
@@ -352,7 +351,6 @@ export const traerTrabajosDisponibles = async (req, res) => {
         }
 
 
-
         // usar workerId para consultar
         const trabajosDisponibles = await prisma.SolicitudServicio.findMany({
             where: {
@@ -440,6 +438,32 @@ export const aplicarSolicitud = async (req, res) => {
                 estadoId: true, // opcional si manejás estados
             },
         });
+
+        const idServicio = solicitud?.servicioId;
+
+        const workerActivoPorSponsor = await prisma.sponsor_worker.findFirst({
+            where: {workerId},
+            select: {
+                estadoId: true,
+                sponsor: {
+                    select: {
+                        nombreComercial: true,
+                        razonSocial: true,
+                    }
+                }
+            }
+        })
+
+        if (workerActivoPorSponsor.estadoId === 11){
+            return res.status(400).send({
+                message: "El worker pausó su sponsoreo, pongase en contacto con él.",
+            });
+        } else if (workerActivoPorSponsor.estadoId === 10){
+            return res.status(400).send({
+                message: "El worker dio de baja su sponsoreo, pongase en contacto con él.",
+            });
+        }
+
 
         if (!solicitud) {
             return res.status(404).send({
@@ -602,7 +626,7 @@ export const traerDatosDashboardWorker = async (req, res) => {
             999
         );
 
-        const [trabajosEsteMes, solicitudesCerradasMes, trabajosActivos, trabajosActivosTop3, nuevosTrabajos,postulacionesSemana,
+        const [trabajosEsteMes, solicitudesCerradasMes, trabajosActivos, trabajosActivosTop3, nuevosTrabajos, postulacionesSemana,
             trabajosAceptadosSemana,
             trabajosCompletadosSemana,
             solicitudesCompletadasSemana] = await Promise.all([
@@ -611,7 +635,7 @@ export const traerDatosDashboardWorker = async (req, res) => {
                     postulacionSeleccionada: {
                         workerId: worker.id
                     },
-                    estadoId: { in: [4, 5] },
+                    estadoId: {in: [4, 5]},
                     fechaFinalizacion: {
                         gte: fechaInicioMes,
                         lte: fechaFinMes
@@ -621,7 +645,7 @@ export const traerDatosDashboardWorker = async (req, res) => {
 
             prisma.solicitudServicio.findMany({
                 where: {
-                    estadoId: { in: [4, 5] },
+                    estadoId: {in: [4, 5]},
                     fechaFinalizacion: {
                         gte: fechaInicioMes,
                         lte: fechaFinMes
@@ -652,7 +676,7 @@ export const traerDatosDashboardWorker = async (req, res) => {
             // TOP3 TTRABAJOS ACTIVOS DEL WORKER
             prisma.solicitudServicio.findMany({
                 where: {
-                    estadoId:{in: [2,3, 4]} , // estado en contacto. en progreso y esperando calificacion respectivamente"
+                    estadoId: {in: [2, 3, 4]}, // estado en contacto. en progreso y esperando calificacion respectivamente"
                     postulacionSeleccionada: {
                         worker: {
                             usuarioId: usuarioId
@@ -725,9 +749,9 @@ export const traerDatosDashboardWorker = async (req, res) => {
             // 2) cantidad trabajos aceptados (estado 3 + postulacion de este worker en esta semana)
             prisma.solicitudServicio.count({
                 where: {
-                    estadoId:{
+                    estadoId: {
                         in: [3, 4, 5]
-                    } ,
+                    },
                     postulacionSeleccionada: {
                         workerId: worker.id,
                         fechaPostulacion: {
@@ -741,7 +765,7 @@ export const traerDatosDashboardWorker = async (req, res) => {
             // 3) cantidad trabajos completados (estado 4 o 5 + finalizados esta semana)
             prisma.solicitudServicio.count({
                 where: {
-                    estadoId: { in: [4, 5] },
+                    estadoId: {in: [4, 5]},
                     fechaFinalizacion: {
                         gte: fechaInicioSemana,
                         lte: fechaFinSemana
@@ -755,7 +779,7 @@ export const traerDatosDashboardWorker = async (req, res) => {
             // 4) ganancias semanales (mismas condiciones que completados, sumando presupuesto)
             prisma.solicitudServicio.findMany({
                 where: {
-                    estadoId: { in: [4, 5] },
+                    estadoId: {in: [4, 5]},
                     fechaFinalizacion: {
                         gte: fechaInicioSemana,
                         lte: fechaFinSemana
@@ -778,7 +802,7 @@ export const traerDatosDashboardWorker = async (req, res) => {
             nombreUsuario: usuario.nombre,
             trabajosCompletados: usuario.worker.trabajosCompletados,
             titulo: usuario.worker.tituloProfesional
-    }
+        }
 
 
         const ganancias = solicitudesCerradasMes.reduce((total, solicitud) => {
@@ -811,7 +835,7 @@ export const traerDatosDashboardWorker = async (req, res) => {
             trabajosActivosTop3,
             nuevosTrabajos,
             datosWorker,
-             resumenSemana
+            resumenSemana
         });
 
     } catch (e) {
