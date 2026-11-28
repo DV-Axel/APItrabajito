@@ -6,7 +6,15 @@ import {calificarTrabajo} from "../services/job_request.service.js";
 import {getCorreoAcuerdoCompletoSolicitante} from "../utils/emailTemplates.js";
 import {generarEnvioEmailAcuerdoCompletoSolicitante} from "../helpers/generarEnvioEmailAcuerdoCompletoSolicitante.js";
 import {generarEnvioEmailAcuerdoCompletoWorker} from "../helpers/generarEnvioEmailAcuerdoCompletoWorker.js";
-import {generarEnvioEmailTrabajoFinalizadoSolicitante} from "../helpers/generarEnvioEmailTrabajoFinalizadoSolicitante.js";
+import {
+    generarEnvioEmailTrabajoFinalizadoSolicitante
+} from "../helpers/generarEnvioEmailTrabajoFinalizadoSolicitante.js";
+import {
+    generarEnvioEmailServicioCompletadoSolicitante
+} from "../helpers/generarEnvioEmailServicioCompletadoSolicitante.js";
+import {
+    generarEnvioEmailSolicitanteConfirmoServicioWorker
+} from "../helpers/generarEnvioEmailServicioConfirmadoWorker.js";
 
 //CONTROLADORES NUEVOS
 export const getServicios = async (req, res) => {
@@ -1214,7 +1222,7 @@ export const getPostulacionById = async (req, res) => {
             });
         }
 
-        return res.status(200).json(postulacion )
+        return res.status(200).json(postulacion)
     } catch (error) {
         console.error("Error al obtener postulacion por id:", error);
 
@@ -1546,7 +1554,7 @@ export const setConfirmacionTrabajoFinalizado = async (req, res) => {
             finalizadoWorker: newFinalizadoWorker
         };
 
-        if(updateData.finalizadoWorker){
+        if (updateData.finalizadoWorker) {
             //envio correo al solicitante para que confirme que el worker realizo el trabajo.
             await generarEnvioEmailTrabajoFinalizadoSolicitante({solicitudId: solicitud.id});
         }
@@ -1570,6 +1578,11 @@ export const setConfirmacionTrabajoFinalizado = async (req, res) => {
                     }
                 });
             }
+
+            await generarEnvioEmailSolicitanteConfirmoServicioWorker({solicitudId: solicitud.id});
+            await generarEnvioEmailServicioCompletadoSolicitante({solicitudId: solicitud.id});
+
+
         }
 
         const solicitudActualizada = await prisma.solicitudServicio.update({

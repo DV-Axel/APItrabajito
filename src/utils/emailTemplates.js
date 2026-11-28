@@ -176,3 +176,70 @@ export function getCorreoWorkerFinalizoServicioSolicitante({
     return html;
 }
 
+
+
+export function getCorreoSolicitanteConfirmoServicioWorker({
+                                                                   nombreWorker,
+                                                                   nombreSolicitante,
+                                                                   tituloSolicitud,
+                                                                   trackingUrl,
+                                                               }) {
+    const templatePath = path.resolve(
+        "templates",
+        "CorreoSolicitanteConfirmoServicioWorker.html"
+    );
+
+    let html = fs.readFileSync(templatePath, "utf8");
+
+    const variables = {
+        nombreWorker,
+        nombreSolicitante,
+        tituloSolicitud,
+        trackingUrl,
+        year: new Date().getFullYear(),
+    };
+
+    html = html.replace(/\$\{(\w+)\}/g, (coincidencia, variable) => {
+        if (!(variable in variables)) {
+            return coincidencia;
+        }
+
+        return escapeHtml(variables[variable]);
+    });
+
+    return html;
+}
+
+
+export function getCorreoServicioCompletadoSolicitante({
+                                                           nombreSolicitante,
+                                                           tituloSolicitud,
+                                                           trackingUrl,
+                                                       }) {
+    const templatePath = path.resolve(
+        "templates",
+        "CorreoServicioCompletadoSolicitante.html"
+    );
+
+    let html = fs.readFileSync(templatePath, "utf8");
+
+    const variables = {
+        nombreSolicitante,
+        tituloSolicitud,
+        trackingUrl,
+        year: new Date().getFullYear(),
+    };
+
+    html = html.replace(/\$\{(\w+)\}/g, (coincidencia, variable) => {
+        if (!(variable in variables)) {
+            return coincidencia;
+        }
+
+        return escapeHtml(variables[variable]);
+    });
+
+    return html;
+}
+
+
+
