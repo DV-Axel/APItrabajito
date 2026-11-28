@@ -502,6 +502,9 @@ export const getCalificacionesEnviadasRecibidas = async (req, res) => {
                     usuarioId: usuarioId,
                 },
             },
+            orderBy: {
+                fechaCalificacion: "desc",
+            },
             include: {
                 solicitudServicio: {
                     select: {
@@ -532,6 +535,9 @@ export const getCalificacionesEnviadasRecibidas = async (req, res) => {
         const calificacionesRecibidasH = await prisma.calificacionSolicitante.findMany({
             where: {
                 usuarioId: usuarioId,
+            },
+            orderBy: {
+                fechaCalificacion: "desc",
             },
             include: {
                 solicitudServicio: {

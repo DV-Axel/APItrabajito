@@ -454,11 +454,11 @@ export const aplicarSolicitud = async (req, res) => {
             }
         })
 
-        if (workerActivoPorSponsor.estadoId === 11){
+        if (workerActivoPorSponsor.estadoId === 11) {
             return res.status(400).send({
                 message: "El worker pausó su sponsoreo, pongase en contacto con él.",
             });
-        } else if (workerActivoPorSponsor.estadoId === 10){
+        } else if (workerActivoPorSponsor.estadoId === 10) {
             return res.status(400).send({
                 message: "El worker dio de baja su sponsoreo, pongase en contacto con él.",
             });
@@ -842,6 +842,101 @@ export const traerDatosDashboardWorker = async (req, res) => {
         console.error("Error al traer datos del dashboard del worker:", e);
         return res.status(500).send({
             message: "Error interno del servidor"
+        });
+    }
+};
+
+export const getCalificacionesEnviadasRecibidasWorker = async (req, res) => {
+    try {
+        const usuario = await obtenerUsuarioAutenticado(req);
+        const workerId = usuario?.worker?.id;
+
+        if (!workerId || isNaN(workerId)) {
+            return res.status(400).json({error: "Worker autenticado inválido"});
+        }
+
+        // Enviadas por el worker (calificaciones al solicitante)
+        const calificacionesEnviadasH = await prisma.calificacionSolicitante.findMany({
+            where: {
+                solicitudServicio: {
+                    postulacionSeleccionada: {
+                        workerId: workerId,
+                    },
+                },
+            },
+            orderBy: {
+                fechaCalificacion: "desc",
+            },
+            include: {
+                solicitudServicio: {
+                    select: {
+                        id: true,
+                        titulo: true,
+                        fechaCreacion: true,
+                        servicio: {
+                            select: {
+                                icono: true,
+                            },
+                        },
+                        usuario: {
+                            select: {
+                                nombre: true,
+                                apellido: true,
+                                fotoPerfilUsuario: true
+                            },
+                        },
+                    },
+                },
+            },
+        });
+
+        // Recibidas por el worker (calificaciones del solicitante al worker)
+        const calificacionesRecibidasH = await prisma.calificacionWorker.findMany({
+            where: {
+                workerId: workerId,
+            },
+            orderBy: {
+                fechaCalificacion: "desc",
+            },
+            include: {
+                solicitudServicio: {
+                    select: {
+                        id: true,
+                        titulo: true,
+                        fechaCreacion: true,
+                        servicio: {
+                            select: {
+                                icono: true,
+                            },
+                        },
+                        usuario: {
+                            select: {
+                                nombre: true,
+                                apellido: true,
+                                fotoPerfilUsuario: true
+                            },
+                        },
+                    },
+                },
+                worker: {
+                    select: {
+                        fotoPerfilWorker: true,
+                        usuario: {
+                            select: {
+                                nombre: true,
+                                apellido: true,
+                            },
+                        },
+                    },
+                },
+            },
+        });
+
+        return res.status(200).json({calificacionesEnviadasH, calificacionesRecibidasH});
+    } catch (error) {
+        return res.status(500).json({
+            error: "Error al obtener calificaciones",
+            details: error.message,
         });
     }
 };

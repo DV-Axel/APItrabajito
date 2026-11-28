@@ -7,8 +7,10 @@ import {
     traerTrabajosDisponibles,
     aplicarSolicitud,
     traerTrabajosPostulado,
-    traerDatosDashboardWorker
+    traerDatosDashboardWorker,
+    getCalificacionesEnviadasRecibidasWorker
 } from '../controllers/worker.controller.js';
+import {getCalificacionesEnviadasRecibidas} from "../controllers/User.Controller.js";
 
 export const workerRouter = Router();
 
@@ -19,6 +21,7 @@ workerRouter.get("/trabajos-disponibles", traerTrabajosDisponibles)
 workerRouter.get("/trabajos-postulado", traerTrabajosPostulado)
 workerRouter.post("/postularse-solicitud", aplicarSolicitud)
 workerRouter.get("/dashboard", traerDatosDashboardWorker) // Assuming you want to use the same controller for dashboard data
+workerRouter.get("/calificaciones", getCalificacionesEnviadasRecibidasWorker) // Assuming you want to use the same controller for dashboard data
 
 
 export default workerRouter;
