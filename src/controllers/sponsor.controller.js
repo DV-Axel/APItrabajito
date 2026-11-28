@@ -1027,7 +1027,7 @@ export const workersBySponsorId = async (req, res) => {
         const workers = await prisma.sponsor_worker.findMany({
             where: {
                 sponsorId: sponsorId,
-                estadoId: 8 // Solo los aprobados
+                estadoId: { in: [8, 10, 11] } // Solo los aprobados
             },
             include: {
                 worker: {
@@ -1397,6 +1397,44 @@ export const calificacionesWorker = async (req, res) => {
 
     } catch (error) {
         console.error("CalificacionesWorker error:", error);
+
+        return res.status(500).json({
+            error: "Error interno del servidor",
+        });
+    }
+};
+
+
+export const cambiarEstadoWorker = async (req, res) => {
+    try {
+        const { id } = req.params;
+        const {estado} = req.body;
+
+        if (!id || isNaN(Number(id))) {
+            return res.status(400).json({
+                error: "ID de worker inválido",
+            });
+        }
+
+        const workerActualizado = await prisma.sponsor_worker.updateMany({
+            where: { workerId: Number(id) },
+            data: { estadoId: estado },
+        });
+
+        const mensajeConfirmacion =
+            estado === 11
+                ? "Worker pausado correctamente"
+                : estado === 8
+                    ? "Worker reanudado correctamente"
+                    : "Worker dado de baja correctamente";
+
+
+        return res.status(200).json({
+            message: mensajeConfirmacion,
+            worker: workerActualizado,
+        });
+    } catch (error) {
+        console.error("PausarWorker error:", error);
 
         return res.status(500).json({
             error: "Error interno del servidor",
