@@ -3,6 +3,9 @@ import {parseIfString} from "../data/helpers.js";
 import {deleteUploadedFiles} from "../utils/fileUtils.js";
 import {obtenerUsuarioAutenticado} from "../helpers/obtenerUsuarioAutenticado.js";
 import {calificarTrabajo} from "../services/job_request.service.js";
+import {getCorreoAcuerdoCompletoSolicitante} from "../utils/emailTemplates.js";
+import {generarEnvioEmailAcuerdoCompletoSolicitante} from "../helpers/generarEnvioEmailAcuerdoCompletoSolicitante.js";
+import {generarEnvioEmailAcuerdoCompletoWorker} from "../helpers/generarEnvioEmailAcuerdoCompletoWorker.js";
 
 //CONTROLADORES NUEVOS
 export const getServicios = async (req, res) => {
@@ -1361,13 +1364,12 @@ export const setConfirmacionRequester = async (req, res) => {
 
         if (acuerdoCompleto) {
             await prisma.solicitudServicio.update({
-                where: {
-                    id: solicitud.id
-                },
-                data: {
-                    estadoId: 3
-                }
+                where: {id: solicitud.id},
+                data: {estadoId: 3},
             });
+            await generarEnvioEmailAcuerdoCompletoSolicitante({solicitudId: solicitud.id});
+            await generarEnvioEmailAcuerdoCompletoWorker({solicitudId: solicitud.id});
+
         }
 
         return res.status(200).json({
@@ -1468,6 +1470,9 @@ export const setConfirmacionWorker = async (req, res) => {
                     estadoId: 3
                 }
             });
+
+            await generarEnvioEmailAcuerdoCompletoSolicitante({solicitudId: solicitud.id});
+            await generarEnvioEmailAcuerdoCompletoWorker({solicitudId: solicitud.id});
         }
 
         return res.status(200).json({

@@ -3,6 +3,20 @@ import path from "path";
 
 //TODO: no se estan mostrando los logos en los emails
 
+function escapeHtml(valor) {
+    return String(valor ?? "").replace(/[&<>"']/g, (caracter) => {
+        const caracteres = {
+            "&": "&amp;",
+            "<": "&lt;",
+            ">": "&gt;",
+            '"': "&quot;",
+            "'": "&#39;",
+        };
+
+        return caracteres[caracter];
+    });
+}
+
 export function getCorreoDeBienvenida(nombre, confirmUrl) {
     const templatePath = path.resolve("templates", "CorreoDeBienvenida.html");
     let html = fs.readFileSync(templatePath, "utf8");
@@ -40,7 +54,7 @@ export function getCorreoResetPasswordSponsor(resetUrl, email) {
 }
 
 
-export function getCorreoRegistroWorker(emailWorker , nombreWorker, apellidoWorker) {
+export function getCorreoRegistroWorker(emailWorker, nombreWorker, apellidoWorker) {
     const templatePath = path.resolve("templates", "CorreoRegistroWorker.html")
     let html = fs.readFileSync(templatePath, "utf8");
     html = html.replace(/\$\{correoElectronico\}/g, emailWorker);
@@ -50,7 +64,7 @@ export function getCorreoRegistroWorker(emailWorker , nombreWorker, apellidoWork
     return html
 }
 
-export function getCorreoSponsorAvisoNuevoWorker(nombreComercialSponsor, emailSponsor){
+export function getCorreoSponsorAvisoNuevoWorker(nombreComercialSponsor, emailSponsor) {
     const templatePath = path.resolve("templates", "CorreoAvisoNuevoWorkerASponsor.html")
     let html = fs.readFileSync(templatePath, "utf8");
     html = html.replace(/\$\{nombreSponsor\}/g, nombreComercialSponsor);
@@ -58,4 +72,73 @@ export function getCorreoSponsorAvisoNuevoWorker(nombreComercialSponsor, emailSp
     html = html.replace(/\$\{year\}/g, new Date().getFullYear());
 
     return html
+}
+
+export function getCorreoAcuerdoCompletoSolicitante({
+                                                        nombreSolicitante,
+                                                        nombreWorker,
+                                                        apellidoWorker,
+                                                        tituloSolicitud,
+                                                        trackingUrl,
+                                                        correoSolicitante,
+                                                    }) {
+    const templatePath = path.resolve(
+        "templates",
+        "CorreoAcuerdoCompletoSolicitante.html"
+    );
+
+    let html = fs.readFileSync(templatePath, "utf8");
+
+    const variables = {
+        nombreSolicitante,
+        nombreWorker,
+        apellidoWorker,
+        tituloSolicitud,
+        trackingUrl,
+        correoSolicitante,
+        year: new Date().getFullYear(),
+    };
+
+    html = html.replace(/\$\{(\w+)\}/g, (coincidencia, variable) => {
+        if (!(variable in variables)) {
+            return coincidencia;
+        }
+
+        return escapeHtml(variables[variable]);
+    });
+
+    return html;
+}
+
+
+export function getCorreoAcuerdoCompletoWorker({
+                                                   nombreWorker,
+                                                   nombreSolicitante,
+                                                   tituloSolicitud,
+                                                   trackingUrl,
+                                               }) {
+    const templatePath = path.resolve(
+        "templates",
+        "CorreoAcuerdoCompletoWorker.html"
+    );
+
+    let html = fs.readFileSync(templatePath, "utf8");
+
+    const variables = {
+        nombreWorker,
+        nombreSolicitante,
+        tituloSolicitud,
+        trackingUrl,
+        year: new Date().getFullYear(),
+    };
+
+    html = html.replace(/\$\{(\w+)\}/g, (coincidencia, variable) => {
+        if (!(variable in variables)) {
+            return coincidencia;
+        }
+
+        return escapeHtml(variables[variable]);
+    });
+
+    return html;
 }
