@@ -1,0 +1,130 @@
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Servicio pendiente de confirmación - Trabajito</title>
+</head>
+
+<body style="margin: 0; padding: 0; background-color: #f4f6f9; font-family: Arial, Helvetica, sans-serif; color: #333;">
+
+<table width="100%" cellpadding="0" cellspacing="0" style="padding: 30px 10px;">
+    <tr>
+        <td align="center">
+
+            <table width="600" cellpadding="0" cellspacing="0"
+                   style="max-width: 600px; background-color: #ffffff; border-radius: 10px; overflow: hidden;">
+
+                <!-- Encabezado -->
+                <tr>
+                    <td align="center" style="background-color: #2563eb; padding: 30px;">
+                        <h1 style="margin: 0; color: #ffffff; font-size: 28px;">
+                            TRABAJITO
+                        </h1>
+                        <p style="margin: 8px 0 0; color: #dbeafe; font-size: 14px;">
+                            Conectando personas con oportunidades
+                        </p>
+                    </td>
+                </tr>
+
+                <!-- Contenido -->
+                <tr>
+                    <td style="padding: 35px 30px;">
+
+                        <h2 style="color: #1e293b; margin-top: 0;">
+                            ¡El profesional informó que terminó el trabajo!
+                        </h2>
+
+                        <p style="font-size: 15px; line-height: 1.7;">
+                            Hola <strong>${nombreSolicitante}</strong>,
+                        </p>
+
+                        <p style="font-size: 15px; line-height: 1.7;">
+                            Te informamos que <strong>${nombreWorker}</strong>
+                            ha indicado que finalizó el servicio que acordaron.
+                        </p>
+
+                        <!-- Detalle del trabajo -->
+                        <table width="100%" cellpadding="0" cellspacing="0"
+                               style="background-color: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; margin: 25px 0;">
+                            <tr>
+                                <td style="padding: 20px;">
+                                    <p style="margin: 0 0 8px; color: #64748b; font-size: 12px; text-transform: uppercase;">
+                                        Servicio realizado
+                                    </p>
+
+                                    <p style="margin: 0; color: #1e293b; font-size: 18px; font-weight: bold;">
+                                        ${tituloSolicitud}
+                                    </p>
+
+                                    <p style="margin: 12px 0 0; color: #d97706; font-size: 13px; font-weight: bold;">
+                                        Pendiente de tu confirmación
+                                    </p>
+                                </td>
+                            </tr>
+                        </table>
+
+                        <p style="font-size: 15px; line-height: 1.7;">
+                            Ahora necesitamos que ingreses a Trabajito y compruebes
+                            que el servicio se haya realizado correctamente.
+                        </p>
+
+                        <p style="font-size: 15px; line-height: 1.7;">
+                            Si estás conforme con el resultado, podrás confirmar
+                            la finalización desde la aplicación. Una vez que lo hagas,
+                            el trabajo quedará finalizado y podrás calificar al profesional.
+                        </p>
+
+                        <!-- Botón -->
+                        <table cellpadding="0" cellspacing="0" align="center" style="margin: 30px auto;">
+                            <tr>
+                                <td align="center" bgcolor="#2563eb" style="border-radius: 6px;">
+                                    <a href="${trackingUrl}"
+                                       style="display: inline-block; padding: 14px 28px; color: #ffffff; text-decoration: none; font-size: 15px; font-weight: bold;">
+                                        Revisar servicio
+                                    </a>
+                                </td>
+                            </tr>
+                        </table>
+
+                        <p style="font-size: 14px; line-height: 1.6; color: #64748b;">
+                            Importante: no confirmes la finalización hasta haber
+                            comprobado que el trabajo se realizó correctamente.
+                        </p>
+
+                        <p style="font-size: 15px; line-height: 1.6;">
+                            ¡Gracias por utilizar Trabajito!
+                        </p>
+
+                        <p style="font-size: 15px; line-height: 1.6;">
+                            El equipo de <strong>Trabajito</strong>
+                        </p>
+
+                    </td>
+                </tr>
+
+                <!-- Pie -->
+                <tr>
+                    <td align="center"
+                        style="background-color: #f8fafc; padding: 20px; border-top: 1px solid #e2e8f0;">
+
+                        <p style="margin: 0; color: #94a3b8; font-size: 12px;">
+                            Este es un correo automático, por favor no respondas a este mensaje.
+                        </p>
+
+                        <p style="margin: 8px 0 0; color: #94a3b8; font-size: 12px;">
+                            © ${year} Trabajito. Todos los derechos reservados.
+                        </p>
+
+                    </td>
+                </tr>
+
+            </table>
+
+        </td>
+    </tr>
+</table>
+
+</body>
+</html>

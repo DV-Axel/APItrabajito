@@ -142,3 +142,37 @@ export function getCorreoAcuerdoCompletoWorker({
 
     return html;
 }
+
+
+export function getCorreoWorkerFinalizoServicioSolicitante({
+                                                               nombreSolicitante,
+                                                               nombreWorker,
+                                                               tituloSolicitud,
+                                                               trackingUrl,
+                                                           }) {
+    const templatePath = path.resolve(
+        "templates",
+        "CorreoWorkerFinalizoServicioSolicitante.html"
+    );
+
+    let html = fs.readFileSync(templatePath, "utf8");
+
+    const variables = {
+        nombreSolicitante,
+        nombreWorker,
+        tituloSolicitud,
+        trackingUrl,
+        year: new Date().getFullYear(),
+    };
+
+    html = html.replace(/\$\{(\w+)\}/g, (coincidencia, variable) => {
+        if (!(variable in variables)) {
+            return coincidencia;
+        }
+
+        return escapeHtml(variables[variable]);
+    });
+
+    return html;
+}
+

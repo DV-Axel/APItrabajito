@@ -6,6 +6,7 @@ import {calificarTrabajo} from "../services/job_request.service.js";
 import {getCorreoAcuerdoCompletoSolicitante} from "../utils/emailTemplates.js";
 import {generarEnvioEmailAcuerdoCompletoSolicitante} from "../helpers/generarEnvioEmailAcuerdoCompletoSolicitante.js";
 import {generarEnvioEmailAcuerdoCompletoWorker} from "../helpers/generarEnvioEmailAcuerdoCompletoWorker.js";
+import {generarEnvioEmailTrabajoFinalizadoSolicitante} from "../helpers/generarEnvioEmailTrabajoFinalizadoSolicitante.js";
 
 //CONTROLADORES NUEVOS
 export const getServicios = async (req, res) => {
@@ -1514,7 +1515,7 @@ export const setConfirmacionTrabajoFinalizado = async (req, res) => {
             },
             select: {
                 id: true,
-                usuarioId: true,  // ← AGREGAR ESTO
+                usuarioId: true,
                 finalizadoRequester: true,
                 finalizadoWorker: true,
                 postulacionSeleccionada: {
@@ -1544,6 +1545,11 @@ export const setConfirmacionTrabajoFinalizado = async (req, res) => {
             finalizadoRequester: newFinalizadoRequester,
             finalizadoWorker: newFinalizadoWorker
         };
+
+        if(updateData.finalizadoWorker){
+            //envio correo al solicitante para que confirme que el worker realizo el trabajo.
+            await generarEnvioEmailTrabajoFinalizadoSolicitante({solicitudId: solicitud.id});
+        }
 
         if (nowCompletedByBoth) {
             updateData.estadoId = 5;
