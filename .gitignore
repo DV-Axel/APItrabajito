@@ -18,6 +18,8 @@ bower_components/
 # Optional npm cache directory
 .npm
 
+
+
 # Optional eslint cache
 .eslintcache
 
@@ -26,6 +28,11 @@ bower_components/
 
 # dotenv environment variables file
 .env
+.bkpenv
+# Carpeta de datos de Postgres
+postgres/
+# Archivo de imagen Docker
+app.tar
 
 # IDE specific files
 .vscode/
@@ -38,3 +45,18 @@ build/
 
 # Coverage directory used by tools like istanbul
 coverage/
+/src/generated/prisma
+
+
+# Ignorar imágenes subidas por usuarios
+!public/images/profilePicture/avatar.jpeg
+public/images/jobRequests/*
+public/images/profilePicture/*
+public/images/profilePictureWorker/*
+
+public/files/companyregistration/*
+public/images/profilePictureSponsor/*
+public/images/profilePictureWorker/*
+
+uploads/
+SQL preguntas y opciones .sql

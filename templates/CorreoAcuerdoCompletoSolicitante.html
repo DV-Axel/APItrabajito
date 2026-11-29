@@ -1,0 +1,349 @@
+
+<!DOCTYPE html>
+<html lang="es" xmlns="http://www.w3.org/1999/xhtml">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+    <meta name="x-apple-disable-message-reformatting" />
+    <title>Acuerdo confirmado - Trabajito</title>
+
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            background-color: #f4f4f0;
+            color: #2e2a24;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        .email-wrapper {
+            width: 100%;
+            background-color: #f4f4f0;
+            padding: 40px 16px;
+        }
+
+        .email-container {
+            max-width: 560px;
+            margin: 0 auto;
+        }
+
+        .email-header {
+            text-align: center;
+            padding-bottom: 28px;
+        }
+
+        .logo-mark {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .logo-icon {
+            width: 36px;
+            height: 36px;
+            background-color: #3b7fc4;
+            border-radius: 10px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .logo-name {
+            font-size: 22px;
+            font-weight: 700;
+            color: #2e2a24;
+        }
+
+        .email-card {
+            background-color: #ffffff;
+            border-radius: 16px;
+            overflow: hidden;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.06),
+            0 0 1px rgba(0,0,0,0.04);
+        }
+
+        .card-accent {
+            height: 5px;
+            background: linear-gradient(90deg, #3b7fc4 0%, #5b9fd4 100%);
+        }
+
+        .card-body {
+            padding: 40px 48px;
+        }
+
+        .icon-circle {
+            width: 64px;
+            height: 64px;
+            background-color: #eef4fb;
+            border-radius: 50%;
+            margin: 0 auto 24px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        h1 {
+            font-size: 22px;
+            font-weight: 700;
+            color: #2e2a24;
+            text-align: center;
+            margin-bottom: 12px;
+            line-height: 1.3;
+        }
+
+        .subtitle {
+            font-size: 15px;
+            color: #7a7060;
+            text-align: center;
+            line-height: 1.7;
+            margin-bottom: 28px;
+        }
+
+        .highlight {
+            color: #3b7fc4;
+            font-weight: 600;
+        }
+
+        .status-box {
+            background-color: #eef4fb;
+            border: 1px solid #d6e6f7;
+            border-radius: 10px;
+            padding: 18px;
+            margin-bottom: 24px;
+        }
+
+        .status-box p {
+            color: #365b87;
+            font-size: 14px;
+            line-height: 1.7;
+        }
+
+        .status-box strong {
+            font-weight: 700;
+        }
+
+        .service-box {
+            background-color: #f8f7f4;
+            border: 1px solid #ede9e0;
+            border-radius: 10px;
+            padding: 18px;
+            margin-bottom: 28px;
+        }
+
+        .service-label {
+            font-size: 12px;
+            color: #7a7060;
+            margin-bottom: 6px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            font-weight: 600;
+        }
+
+        .service-title {
+            font-size: 16px;
+            font-weight: 700;
+            color: #2e2a24;
+            line-height: 1.5;
+            margin-bottom: 14px;
+        }
+
+        .worker-name {
+            font-size: 14px;
+            color: #5c5348;
+            line-height: 1.6;
+        }
+
+        .worker-name strong {
+            color: #3b7fc4;
+        }
+
+        .cta-box {
+            text-align: center;
+            margin-bottom: 28px;
+        }
+
+        .cta-title {
+            font-size: 16px;
+            font-weight: 600;
+            margin-bottom: 10px;
+            color: #2e2a24;
+        }
+
+        .cta-text {
+            font-size: 14px;
+            color: #5c5348;
+            line-height: 1.7;
+            margin-bottom: 20px;
+        }
+
+        .cta-button {
+            display: inline-block;
+            background-color: #3b7fc4;
+            color: #ffffff !important;
+            text-decoration: none;
+            font-size: 14px;
+            font-weight: 600;
+            padding: 13px 24px;
+            border-radius: 8px;
+        }
+
+        .security-note {
+            font-size: 13px;
+            color: #7a7060;
+            text-align: center;
+            line-height: 1.6;
+        }
+
+        .email-footer {
+            padding: 28px 48px;
+            text-align: center;
+        }
+
+        .footer-copy {
+            font-size: 12px;
+            color: #b0a898;
+            line-height: 1.6;
+        }
+
+        @media only screen and (max-width: 600px) {
+            .card-body {
+                padding: 32px 24px;
+            }
+
+            .email-footer {
+                padding: 24px;
+            }
+
+            h1 {
+                font-size: 20px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+<div class="email-wrapper">
+    <div class="email-container">
+
+        <!-- Header -->
+        <div class="email-header">
+            <div class="logo-mark">
+                <div class="logo-icon">
+                    <svg width="20" height="20"
+                         viewBox="0 0 24 24"
+                         fill="none"
+                         stroke="#ffffff"
+                         stroke-width="2"
+                         stroke-linecap="round"
+                         stroke-linejoin="round">
+                        <rect x="2" y="7" width="20" height="14" rx="2"></rect>
+                        <path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"></path>
+                    </svg>
+                </div>
+
+                <span class="logo-name">Trabajito</span>
+            </div>
+        </div>
+
+        <!-- Card -->
+        <div class="email-card">
+            <div class="card-accent"></div>
+
+            <div class="card-body">
+
+                <!-- Icon -->
+                <div class="icon-circle">
+                    <svg width="30" height="30"
+                         viewBox="0 0 24 24"
+                         fill="none"
+                         stroke="#3b7fc4"
+                         stroke-width="2"
+                         stroke-linecap="round"
+                         stroke-linejoin="round">
+                        <circle cx="12" cy="12" r="10"></circle>
+                        <path d="m8 12 2.5 2.5L16 9"></path>
+                    </svg>
+                </div>
+
+                <!-- Title -->
+                <h1>¡Tu solicitud ya está en marcha!</h1>
+
+                <p class="subtitle">
+                    Hola
+                    <span class="highlight">${nombreSolicitante}</span>,
+                    tenemos buenas noticias: se llegó a un acuerdo con un
+                    profesional para realizar tu solicitud de servicio
+                    en <strong>Trabajito</strong>.
+                </p>
+
+                <!-- Status -->
+                <div class="status-box">
+                    <p>
+                        <strong>¡Acuerdo confirmado!</strong><br>
+                        Ambas partes confirmaron las condiciones del trabajo.
+                        El servicio ya se encuentra en ejecución y podés
+                        consultar sus avances desde el seguimiento de tu solicitud.
+                    </p>
+                </div>
+
+                <!-- Service information -->
+                <div class="service-box">
+                    <div class="service-label">Solicitud de servicio</div>
+
+                    <div class="service-title">
+                        ${tituloSolicitud}
+                    </div>
+
+                    <div class="worker-name">
+                        Profesional asignado:
+                        <strong>${nombreWorker} ${apellidoWorker}</strong>
+                    </div>
+                </div>
+
+                <!-- Tracking CTA -->
+                <div class="cta-box">
+                    <div class="cta-title">
+                        ¡Seguí los avances de tu servicio!
+                    </div>
+
+                    <div class="cta-text">
+                        Ya tenés disponible el seguimiento de tu solicitud.
+                        Ingresá a Trabajito para consultar el estado del trabajo
+                        y mantenerte al tanto de sus avances.
+                    </div>
+
+                    <a href="${trackingUrl}" class="cta-button">
+                        Ver seguimiento del servicio
+                    </a>
+                </div>
+
+                <p class="security-note">
+                    Recordá que podés ingresar a Trabajito en cualquier momento
+                    para consultar la información de tu solicitud y su progreso.
+                </p>
+
+            </div>
+        </div>
+
+        <!-- Footer -->
+        <div class="email-footer">
+            <p class="footer-copy">
+                © Trabajito App ${year} &ndash; Tu solución diaria.<br>
+                Este correo fue enviado a
+                <strong>${correoSolicitante}</strong>
+                porque tenés una solicitud de servicio activa en Trabajito.
+            </p>
+        </div>
+
+    </div>
+</div>
+</body>
+</html>
