@@ -1,7 +1,7 @@
 import { prisma } from "../data/prisma.js";
-import { deleteUploadedFiles } from "../utils/fileUtils.js";
 import { uploadToSupabase } from "../utils/updateToSupabase.js";
 import {obtenerUsuarioAutenticado} from "../helpers/obtenerUsuarioAutenticado.js";
+import { supabase } from "../config/supabase.js";
 
 
 export const getAllUsers = async (req, res) => {
@@ -253,28 +253,59 @@ export const updateUser = async (req, res) => {
 
 
 // METODO QUE USA LOCAL
+
+
 export const updateProfilePicture = async (req, res) => {
     try {
         const { id } = req.params;
+
         if (!req.file) {
-            return res.status(400).json( { error: 'No se subió ninguna imagen' } );
+            return res.status(400).json({
+                error: "No se subió ninguna imagen"
+            });
         }
-        const imagePath = `/images/profilePicture/${req.file.filename}`;
-        
+
+        const file = req.file;
+        const extension = file.originalname.split(".").pop().toLowerCase();
+        const fileName = `${Date.now()}-${Math.random().toString(36).slice(2)}.${extension}`;
+        const filePath = `users/${id}/${fileName}`;
+
+        const { error: uploadError } = await supabase.storage
+            .from("profile-images")
+            .upload(filePath, file.buffer, {
+                contentType: file.mimetype,
+                upsert: false
+            });
+
+        if (uploadError) {
+            throw uploadError;
+        }
+
+        const { data } = supabase.storage
+            .from("profile-images")
+            .getPublicUrl(filePath);
+
+        const imagePath = data.publicUrl;
+
         const user = await prisma.user.update({
             where: { id: Number(id) },
             data: { profilePicture: imagePath }
-        }); 
+        });
 
-        res.json( { sucess: true, imagePath, user });
+        return res.json({
+            success: true,
+            imagePath,
+            user
+        });
+
     } catch (error) {
-        if (req.file) {
-            deleteUploadedFiles([req.file]);
-        }
-        res.status(500).json( { error: error.message });
-    }
-}
+        console.error("Error actualizando foto de perfil:", error);
 
+        return res.status(500).json({
+            error: error.message
+        });
+    }
+};
 
 
 // para este metotdo es necesario agregar una columna en user (isActive), falta armar la ruta tambien

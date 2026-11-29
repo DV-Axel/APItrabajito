@@ -7,15 +7,20 @@ import {envioCorreoResetPasswordSponsor} from "../data/envioCorreoResetPasswordS
 import {obtenerSponsorAutenticado} from "../helpers/obtenerSponsorAutenticado.js";
 import {obtenerWorkersAsociadosSponsor} from "../helpers/obtenerWorkersAsociadosSponsor.js";
 import {getDatosGraficoTrabajosMensualesWorkersId} from "../helpers/getDatosGraficoTrabajosMensualesWorkersId.js";
+import { supabase } from "../config/supabase.js";
+
 
 export const registrarSponsor = async (req, res) => {
+    let uploadedFilePath = null;
+    let sponsorCreadoEnDB = false;
+
     try {
         const {
             razonSocial,
             nombreComercial,
             tipoDocumento,
             numeroDocumento,
-            rubros, // puede venir string JSON o array
+            rubros,
             sitioWeb,
             emailEmpresa,
             telefonoEmpresa,
@@ -27,7 +32,7 @@ export const registrarSponsor = async (req, res) => {
             localidadEmpresa,
             partidoEmpresa,
             provinciaEmpresa,
-            representante, // puede venir string JSON
+            representante,
             password,
         } = req.body;
 
@@ -39,7 +44,6 @@ export const registrarSponsor = async (req, res) => {
             });
         }
 
-        // Validar campos obligatorios del schema
         if (!sitioWeb || !telefonoEmpresa || !calleEmpresa || !codigoPostalEmpresa || !localidadEmpresa || !partidoEmpresa || !provinciaEmpresa) {
             return res.status(400).json({
                 code: "FALTAN_CAMPOS_OBLIGATORIOS",
@@ -49,31 +53,29 @@ export const registrarSponsor = async (req, res) => {
 
         // Validar sponsor existente
         const existeSponsor = await prisma.sponsor.findUnique({
-            where: {emailEmpresa},
+            where: { emailEmpresa },
         });
 
         if (existeSponsor) {
-            return res.status(400).json({code: "EMAIL_DUPLICADO", message: "El email ya está registrado"});
+            return res.status(400).json({
+                code: "EMAIL_DUPLICADO",
+                message: "El email ya está registrado",
+            });
         }
 
-        // Hash password
-        const passwordHasheada = await bcrypt.hash(password, 10);
-
-        // Foto: default o la subida
-        let fotoPerfilPath = "/images/profilePictureSponsor/avatar-default-sponsor.png";
-        const logoEmpresaFile = req.files?.logoEmpresa?.[0];
-        if (logoEmpresaFile?.filename) {
-            fotoPerfilPath = `/images/profilePictureSponsor/${logoEmpresaFile.filename}`;
-        }
-
-        // numeroCalleEmpresa: obligatorio y debe ser número
+        // numeroCalleEmpresa
         const numeroCalleParsed = Number(numeroCalleEmpresa);
+
         if (!numeroCalleEmpresa || Number.isNaN(numeroCalleParsed)) {
-            return res.status(400).json({code: "NUMERO_CALLE_INVALIDO", message: "numeroCalleEmpresa inválido"});
+            return res.status(400).json({
+                code: "NUMERO_CALLE_INVALIDO",
+                message: "numeroCalleEmpresa inválido",
+            });
         }
 
-        // representante: debe ser JSON válido y objeto
+        // representante
         const representanteParsed = parseIfString(representante);
+
         if (
             representanteParsed === undefined ||
             representanteParsed === null ||
@@ -86,9 +88,10 @@ export const registrarSponsor = async (req, res) => {
             });
         }
 
-        // rubros: array de IDs de Servicio
+        // rubros
         const rubrosParsed = parseIfString(rubros) ?? [];
         const rubrosArray = Array.isArray(rubrosParsed) ? rubrosParsed : [rubrosParsed];
+
         const servicioIds = rubrosArray
             .map((x) => Number(x))
             .filter((n) => Number.isInteger(n) && n > 0);
@@ -100,55 +103,113 @@ export const registrarSponsor = async (req, res) => {
             });
         }
 
-        const sponsorCreado = await prisma.sponsor.create({
-            data: {
-                razonSocial,
-                nombreComercial,
-                tipoDocumento,
-                numeroDocumento: String(numeroDocumento),
-                sitioWeb,
-                emailEmpresa,
-                telefonoEmpresa,
-                calle: calleEmpresa,
-                numeroCalle: numeroCalleParsed,
-                piso: pisoEmpresa || null,
-                oficina: oficinaEmpresa || null,
-                codigoPostal: codigoPostalEmpresa,
-                localidad: localidadEmpresa,
-                partido: partidoEmpresa,
-                provincia: provinciaEmpresa,
-                representante: representanteParsed,
-                password: passwordHasheada,
-                fotoPerfilSponsor: fotoPerfilPath,
-            },
+        // Hash password
+        const passwordHasheada = await bcrypt.hash(password, 10);
+
+        // Foto predeterminada
+        let fotoPerfilPath = "/images/profilePictureSponsor/avatar-default-sponsor.png";
+
+        // Subir logo a Supabase si se recibió uno
+        const logoEmpresaFile = req.files?.logoEmpresa?.[0];
+
+        if (logoEmpresaFile) {
+            const extension = logoEmpresaFile.originalname
+                .split(".")
+                .pop()
+                .toLowerCase();
+
+            const fileName = `${Date.now()}-${Math.random().toString(36).slice(2)}.${extension}`;
+            uploadedFilePath = `sponsors/${Date.now()}/${fileName}`;
+
+            const { error: uploadError } = await supabase.storage
+                .from("profile-images")
+                .upload(uploadedFilePath, logoEmpresaFile.buffer, {
+                    contentType: logoEmpresaFile.mimetype,
+                    upsert: false,
+                });
+
+            if (uploadError) {
+                throw uploadError;
+            }
+
+            const { data } = supabase.storage
+                .from("profile-images")
+                .getPublicUrl(uploadedFilePath);
+
+            fotoPerfilPath = data.publicUrl;
+        }
+
+        // Crear sponsor y rubros en una transacción
+        const sponsorCreado = await prisma.$transaction(async (tx) => {
+            const sponsor = await tx.sponsor.create({
+                data: {
+                    razonSocial,
+                    nombreComercial,
+                    tipoDocumento,
+                    numeroDocumento: String(numeroDocumento),
+                    sitioWeb,
+                    emailEmpresa,
+                    telefonoEmpresa,
+                    calle: calleEmpresa,
+                    numeroCalle: numeroCalleParsed,
+                    piso: pisoEmpresa || null,
+                    oficina: oficinaEmpresa || null,
+                    codigoPostal: codigoPostalEmpresa,
+                    localidad: localidadEmpresa,
+                    partido: partidoEmpresa,
+                    provincia: provinciaEmpresa,
+                    representante: representanteParsed,
+                    password: passwordHasheada,
+                    fotoPerfilSponsor: fotoPerfilPath,
+                },
+            });
+
+            await tx.sponsorServicio.createMany({
+                data: servicioIds.map((servicioId) => ({
+                    sponsorId: sponsor.id,
+                    servicioId,
+                })),
+                skipDuplicates: true,
+            });
+
+            return sponsor;
         });
 
-// Ahora sí, crea los rubros en transacción (o simplemente con createMany)
-        await prisma.sponsorServicio.createMany({
-            data: servicioIds.map((servicioId) => ({
-                sponsorId: sponsorCreado.id,
-                servicioId,
-            })),
-            skipDuplicates: true,
-        });
+        sponsorCreadoEnDB = true;
 
-// Enviar correo de verificación
-        const {token, confirmURL} = await envioCorreoTokenSponsor({
+        // Enviar correo de verificación
+        const { token, confirmURL } = await envioCorreoTokenSponsor({
             id: sponsorCreado.id,
             email: sponsorCreado.emailEmpresa,
             nombre: sponsorCreado.nombreComercial,
-            motivo: "registro"
+            motivo: "registro",
         }, "1d");
 
-        console.log("Token de verificación enviado al sponsor:", token, confirmURL);
+        // No registrar el token en los logs
+        console.log("Correo de verificación enviado al sponsor:", sponsorCreado.emailEmpresa);
 
         return res.status(200).json({
             message: "Sponsor registrado correctamente",
-            sponsorId: sponsorCreado.id
+            sponsorId: sponsorCreado.id,
         });
+
     } catch (error) {
         console.error("Error al registrar sponsor:", error);
-        return res.status(500).json({message: "Error interno al registrar sponsor"});
+
+        // Si el registro en DB no llegó a completarse, eliminar el logo subido
+        if (uploadedFilePath && !sponsorCreadoEnDB) {
+            const { error: deleteError } = await supabase.storage
+                .from("profile-images")
+                .remove([uploadedFilePath]);
+
+            if (deleteError) {
+                console.error("Error eliminando logo de Supabase:", deleteError);
+            }
+        }
+
+        return res.status(500).json({
+            message: "Error interno al registrar sponsor",
+        });
     }
 };
 

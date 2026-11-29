@@ -4,8 +4,11 @@ import {envioCorreoRegistroWorker} from "../data/envioCorreoRegistroWorker.js";
 import {envioCorreoAvisoSponsorNuevoWorker} from "../data/envioCorreoAvisoSponsorNuevoWorker.js"
 import {obtenerUsuarioAutenticado} from "../helpers/obtenerUsuarioAutenticado.js";
 import {obtenerServiciosWorkerDisponiblesByWorkerId} from "../helpers/obtenerServiciosWorkerDisponiblesByWorkerId.js";
+import { supabase } from "../config/supabase.js";
 
 export const registrarWorker = async (req, res) => {
+    let uploadedFilePath = null;
+
     try {
         const {
             idUser,
@@ -68,8 +71,30 @@ export const registrarWorker = async (req, res) => {
             });
         }
 
-        const fotoPerfilPath =
-            `/images/profilePictureWorker/${req.files.fotoPerfilWorker[0].filename}`;
+        const foto = req.files.fotoPerfilWorker[0];
+
+        const extension = foto.originalname.split(".").pop().toLowerCase();
+
+        const fileName = `${Date.now()}-${Math.random().toString(36).slice(2)}.${extension}`;
+
+        uploadedFilePath = `workers/${idUser}/${fileName}`;
+
+        const { error: uploadError } = await supabase.storage
+            .from("profile-images")
+            .upload(uploadedFilePath, foto.buffer, {
+                contentType: foto.mimetype,
+                upsert: false
+            });
+
+        if (uploadError) {
+            throw uploadError;
+        }
+
+        const { data } = supabase.storage
+            .from("profile-images")
+            .getPublicUrl(uploadedFilePath);
+
+        const fotoPerfilPath = data.publicUrl;
 
         // Buscar sponsor
         const sponsor =
@@ -235,9 +260,20 @@ export const registrarWorker = async (req, res) => {
     } catch (error) {
         console.error(error);
 
+        // Si se subió una foto y falló el registro,
+        // eliminarla de Supabase Storage.
+        if (uploadedFilePath) {
+            const { error: deleteError } = await supabase.storage
+                .from("profile-images")
+                .remove([uploadedFilePath]);
+
+            if (deleteError) {
+                console.error("Error eliminando foto de Storage:", deleteError);
+            }
+        }
+
         return res.status(500).send({
-            message:
-                "Error interno del servidor"
+            message: "Error interno del servidor"
         });
     }
 };

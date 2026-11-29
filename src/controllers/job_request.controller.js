@@ -1,11 +1,11 @@
 import {prisma} from "../data/prisma.js";
 import {parseIfString} from "../data/helpers.js";
-import {deleteUploadedFiles} from "../utils/fileUtils.js";
 import {obtenerUsuarioAutenticado} from "../helpers/obtenerUsuarioAutenticado.js";
 import {calificarTrabajo} from "../services/job_request.service.js";
 import {getCorreoAcuerdoCompletoSolicitante} from "../utils/emailTemplates.js";
 import {generarEnvioEmailAcuerdoCompletoSolicitante} from "../helpers/generarEnvioEmailAcuerdoCompletoSolicitante.js";
 import {generarEnvioEmailAcuerdoCompletoWorker} from "../helpers/generarEnvioEmailAcuerdoCompletoWorker.js";
+import { supabase } from "../config/supabase.js";
 import {
     generarEnvioEmailTrabajoFinalizadoSolicitante
 } from "../helpers/generarEnvioEmailTrabajoFinalizadoSolicitante.js";
@@ -62,8 +62,10 @@ export const getPreguntasSerivicio = async (req, res) => {
 };
 
 
-// javascript
+
 export const setPublicarServicio = async (req, res) => {
+    const uploadedFilePaths = [];
+
     try {
         console.log("body:", req.body);
         console.log("files:", req.files);
@@ -78,7 +80,7 @@ export const setPublicarServicio = async (req, res) => {
         } = req.body;
 
         const usuario = await obtenerUsuarioAutenticado(req);
-        const usuarioId = usuario?.id
+        const usuarioId = usuario?.id;
 
         // Validaciones básicas
         if (!titulo || !descripcion || !desgloseDireccion || !usuarioId) {
@@ -87,7 +89,7 @@ export const setPublicarServicio = async (req, res) => {
             });
         }
 
-        // Parseos varios
+        // Parseos
         const servicioId = Number(servicio);
         const usuarioIdNum = Number(usuarioId);
         const esUrgenteBool = esUrgente === "true" || esUrgente === true;
@@ -97,49 +99,110 @@ export const setPublicarServicio = async (req, res) => {
                 ? JSON.parse(preguntasEspecificas)
                 : null;
         } catch {
-            return res.status(400).json({error: "preguntasEspecificas no es un JSON válido"});
+            return res.status(400).json({
+                error: "preguntasEspecificas no es un JSON válido"
+            });
         }
 
         try {
             desgloseDireccion = JSON.parse(desgloseDireccion);
         } catch {
-            return res.status(400).json({error: "desgloseDireccion no es un JSON válido"});
+            return res.status(400).json({
+                error: "desgloseDireccion no es un JSON válido"
+            });
         }
 
-        // Armar array de fotos desde multer
-        const fotos = (req.files || []).map((file) => {
-            // ruta relativa que después podés servir estáticamente
-            return `/uploads/servicios/${file.filename}`;
-        });
+        // Subir fotografías a Supabase Storage
+        const fotos = [];
 
-        // Crear la solicitud en la tabla `SolicitudServicio`
-        const solicitud = await prisma.solicitudServicio.create({
-            data: {
-                titulo,
-                descripcion,
-                esUrgente: esUrgenteBool,
-                preguntasEspeccificas: preguntasEspecificas,
-                fotos,
-                desgloseDireccion,
-                usuario: {connect: {id: usuarioIdNum}},
-                servicio: {connect: {id: servicioId}},
-                // estadoId usa el default (1) según el schema
-            }
-        });
+        for (const file of (req.files || [])) {
+            const extension = file.originalname
+                .split(".")
+                .pop()
+                .toLowerCase();
 
-        await prisma.usuario.update({
-            where: {id: usuarioIdNum},
-            data: {
-                trabajosSolicitados: {increment: 1}
+            const fileName = `${Date.now()}-${Math.random().toString(36).slice(2)}.${extension}`;
+
+            const filePath = `solicitudes/${usuarioIdNum}/${fileName}`;
+
+            const { error: uploadError } = await supabase.storage
+                .from("job-images")
+                .upload(filePath, file.buffer, {
+                    contentType: file.mimetype,
+                    upsert: false
+                });
+
+            if (uploadError) {
+                throw uploadError;
             }
-        })
+
+            uploadedFilePaths.push(filePath);
+
+            const { data } = supabase.storage
+                .from("job-images")
+                .getPublicUrl(filePath);
+
+            fotos.push(data.publicUrl);
+        }
+
+        // Crear solicitud e incrementar contador en una transacción
+        const solicitud = await prisma.$transaction(async (tx) => {
+
+            const nuevaSolicitud = await tx.solicitudServicio.create({
+                data: {
+                    titulo,
+                    descripcion,
+                    esUrgente: esUrgenteBool,
+                    preguntasEspeccificas: preguntasEspecificas,
+                    fotos,
+                    desgloseDireccion,
+                    usuario: {
+                        connect: { id: usuarioIdNum }
+                    },
+                    servicio: {
+                        connect: { id: servicioId }
+                    }
+                }
+            });
+
+            await tx.usuario.update({
+                where: { id: usuarioIdNum },
+                data: {
+                    trabajosSolicitados: {
+                        increment: 1
+                    }
+                }
+            });
+
+            return nuevaSolicitud;
+        });
 
         return res.status(201).json(solicitud);
+
     } catch (error) {
         console.error("Error al publicar servicio:", error);
-        return res.status(500).json({error: "Imposible publicar servicio"});
+
+        // Eliminar las imágenes subidas si falla la operación
+        if (uploadedFilePaths.length > 0) {
+            const { error: deleteError } = await supabase.storage
+                .from("job-images")
+                .remove(uploadedFilePaths);
+
+            if (deleteError) {
+                console.error(
+                    "Error eliminando imágenes de Storage:",
+                    deleteError
+                );
+            }
+        }
+
+        return res.status(500).json({
+            error: "Imposible publicar servicio"
+        });
     }
 };
+
+
 
 export const getSolcitudesByUsuarioId = async (req, res) => {
     try {
@@ -296,10 +359,12 @@ export const setCancelarSolicitud = async (req, res) => {
     }
 }
 
-export const setActualizarSolicitud = async (req, res) => {
-    try {
 
-        const {id} = req.params
+export const setActualizarSolicitud = async (req, res) => {
+    const uploadedFilePaths = [];
+
+    try {
+        const { id } = req.params;
 
         let {
             servicio,
@@ -309,146 +374,224 @@ export const setActualizarSolicitud = async (req, res) => {
             preguntasEspeccificas,
             desgloseDireccion,
             servicioId,
-            fotosExistentes, // <- viene del front como string JSON
-        } = req.body
+            fotosExistentes,
+        } = req.body;
 
-        const usuario = await obtenerUsuarioAutenticado(req)
-        const usuarioId = usuario?.id
+        const usuario = await obtenerUsuarioAutenticado(req);
+        const usuarioId = usuario?.id;
 
-        if (!id) {
-            return res
-                .status(400)
-                .json({error: "Falta el parámetro id en la URL"})
+        if (!id || !Number.isInteger(Number(id))) {
+            return res.status(400).json({
+                error: "Falta un ID válido en la URL"
+            });
         }
 
         const solicitud = await prisma.solicitudServicio.findUnique({
-            where: {id: Number(id)},
-        })
+            where: { id: Number(id) },
+        });
 
         if (!solicitud) {
-            return res.status(404).json({error: "Solicitud no encontrada"})
+            return res.status(404).json({
+                error: "Solicitud no encontrada"
+            });
         }
 
-        // Normalizar tipos
+        // Normalizar esUrgente
         if (typeof esUrgente === "string") {
-            esUrgente = esUrgente === "true"
+            esUrgente = esUrgente === "true";
         }
 
-        // Parsear JSON de preguntas
+        // Parsear preguntas específicas
         try {
             if (typeof preguntasEspeccificas === "string") {
-                preguntasEspeccificas = JSON.parse(preguntasEspeccificas)
+                preguntasEspeccificas = JSON.parse(preguntasEspeccificas);
             }
-        } catch (e) {
-            console.error("Error parseando preguntasEspeccificas:", e)
-            return res
-                .status(400)
-                .json({error: "preguntasEspeccificas no es un JSON válido"})
+        } catch {
+            return res.status(400).json({
+                error: "preguntasEspeccificas no es un JSON válido"
+            });
         }
 
-        // Parsear JSON de desgloseDireccion
+        // Parsear dirección
         try {
             if (desgloseDireccion && typeof desgloseDireccion === "string") {
-                desgloseDireccion = JSON.parse(desgloseDireccion)
+                desgloseDireccion = JSON.parse(desgloseDireccion);
             }
-        } catch (e) {
-            console.error("Error parseando desgloseDireccion:", e)
-            return res
-                .status(400)
-                .json({error: "desgloseDireccion no es un JSON válido"})
+        } catch {
+            return res.status(400).json({
+                error: "desgloseDireccion no es un JSON válido"
+            });
         }
 
-        // Parsear fotosExistentes (paths que se conservan)
-        let fotosExistentesArray = []
-        try {
-            if (typeof fotosExistentes === "string") {
-                fotosExistentesArray = JSON.parse(fotosExistentes)
-            } else if (Array.isArray(fotosExistentes)) {
-                fotosExistentesArray = fotosExistentes
+        // Determinar qué fotos se conservan
+        let fotosConservar;
+
+        if (fotosExistentes === undefined || fotosExistentes === null) {
+            fotosConservar = solicitud.fotos || [];
+        } else {
+            try {
+                fotosConservar = typeof fotosExistentes === "string"
+                    ? JSON.parse(fotosExistentes)
+                    : fotosExistentes;
+            } catch {
+                return res.status(400).json({
+                    error: "fotosExistentes no es un JSON válido"
+                });
             }
-        } catch (e) {
-            console.error("Error parseando fotosExistentes:", e)
-            return res
-                .status(400)
-                .json({error: "fotosExistentes no es un JSON válido"})
+
+            if (!Array.isArray(fotosConservar) ||
+                !fotosConservar.every(foto => typeof foto === "string")) {
+                return res.status(400).json({
+                    error: "fotosExistentes debe ser un array de strings"
+                });
+            }
+
+            // Solo permitir conservar fotos que ya pertenecen a esta solicitud
+            if (!fotosConservar.every(foto =>
+                (solicitud.fotos || []).includes(foto)
+            )) {
+                return res.status(400).json({
+                    error: "Se intentó conservar una foto que no pertenece a la solicitud"
+                });
+            }
         }
 
-        // Asegurar que sea array de strings
-        if (!Array.isArray(fotosExistentesArray)) {
-            fotosExistentesArray = []
+        // Subir nuevas fotos a Supabase
+        const nuevasFotos = [];
+
+        for (const file of (req.files || [])) {
+            const extension = file.originalname
+                .split(".")
+                .pop()
+                .toLowerCase();
+
+            const fileName = `${Date.now()}-${Math.random()
+                .toString(36)
+                .slice(2)}.${extension}`;
+
+            const filePath = `solicitudes/${id}/${fileName}`;
+
+            const { error: uploadError } = await supabase.storage
+                .from("job-images")
+                .upload(filePath, file.buffer, {
+                    contentType: file.mimetype,
+                    upsert: false,
+                });
+
+            if (uploadError) {
+                throw uploadError;
+            }
+
+            uploadedFilePaths.push(filePath);
+
+            const { data } = supabase.storage
+                .from("job-images")
+                .getPublicUrl(filePath);
+
+            nuevasFotos.push(data.publicUrl);
         }
 
-        const nuevasFotos = (req.files || []).map(
-            (file) => `/uploads/servicios/${file.filename}`
-        )
+        const todasLasFotos = [
+            ...fotosConservar,
+            ...nuevasFotos
+        ];
 
-// Armar data base (sin fotos todavía)
+        // Preparar actualización
         const data = {
             titulo,
             descripcion,
             esUrgente,
             preguntasEspeccificas,
             desgloseDireccion,
-        }
+            fotos: todasLasFotos,
+        };
 
-        // \- Interpretar fotosExistentesArray correctamente:
-//   * `null` / `undefined` \=\> front no tocó nada de fotos \-\> mantener las viejas
-//   * `[]` (array vacío) \=\> front quiere dejar 0 fotos
-//   * `[...paths]` \=\> mantener solo esas y sumar nuevas
-        let todasLasFotos
-
-        if (fotosExistentes !== undefined) {
-            // el front SI mandó fotosExistentes (aunque sea "[]")
-            const fotosExistentesArrayRaw = (() => {
-                if (typeof fotosExistentes === "string") {
-                    try {
-                        const parsed = JSON.parse(fotosExistentes)
-                        return Array.isArray(parsed) ? parsed : []
-                    } catch {
-                        return []
-                    }
-                }
-                if (Array.isArray(fotosExistentes)) return fotosExistentes
-                return []
-            })()
-
-            todasLasFotos = [...fotosExistentesArrayRaw, ...nuevasFotos]
-        } else {
-            // el front NO mandó fotosExistentes \=\> no tocó nada de fotos
-            // mantenemos las que ya tenía la solicitud
-            todasLasFotos = [...(solicitud.fotos || []), ...nuevasFotos]
-        }
-
-// ahora SÍ, si el front mandó [] y no subió nuevas,
-// todasLasFotos será [] y se guardan 0 fotos
-        data.fotos = todasLasFotos
-
-// resto de la lógica de usuario / servicio...
         if (usuarioId) {
-            data.usuario = {connect: {id: Number(usuarioId)}}
+            data.usuario = {
+                connect: { id: Number(usuarioId) }
+            };
         }
 
-        const servicioIdFinal = servicioId || servicio
+        const servicioIdFinal = servicioId || servicio;
+
         if (servicioIdFinal) {
-            data.servicio = {connect: {id: Number(servicioIdFinal)}}
+            data.servicio = {
+                connect: { id: Number(servicioIdFinal) }
+            };
         }
 
+        // Actualizar solicitud
         const updatedSolicitud = await prisma.solicitudServicio.update({
-            where: {id: Number(id)},
+            where: { id: Number(id) },
             data,
-        })
+        });
+
+        // Identificar fotos eliminadas de la solicitud
+        const fotosEliminadas = (solicitud.fotos || []).filter(
+            foto => !todasLasFotos.includes(foto)
+        );
+
+        // Obtener las rutas de Storage correspondientes
+        const storagePrefix =
+            "/storage/v1/object/public/job-images/";
+
+        const pathsToDelete = fotosEliminadas
+            .filter(foto => {
+                try {
+                    return new URL(foto).pathname.includes(storagePrefix);
+                } catch {
+                    return false;
+                }
+            })
+            .map(foto => {
+                const pathname = new URL(foto).pathname;
+                return decodeURIComponent(
+                    pathname.split(storagePrefix)[1]
+                );
+            })
+            .filter(Boolean);
+
+        // Eliminar fotos antiguas de Storage
+        if (pathsToDelete.length > 0) {
+            const { error: deleteError } = await supabase.storage
+                .from("job-images")
+                .remove(pathsToDelete);
+
+            if (deleteError) {
+                console.error(
+                    "Error eliminando fotos antiguas de Supabase:",
+                    deleteError
+                );
+            }
+        }
 
         return res.status(200).json({
             message: "Solicitud actualizada correctamente",
             solicitud: updatedSolicitud,
-        })
+        });
+
     } catch (error) {
-        console.error("Error al actualizar solicitud:", error)
-        return res
-            .status(500)
-            .json({error: "Imposible actualizar solicitud"})
+        console.error("Error al actualizar solicitud:", error);
+
+        // Si falla la actualización, eliminar las fotos nuevas subidas
+        if (uploadedFilePaths.length > 0) {
+            const { error: deleteError } = await supabase.storage
+                .from("job-images")
+                .remove(uploadedFilePaths);
+
+            if (deleteError) {
+                console.error(
+                    "Error eliminando fotos nuevas de Supabase:",
+                    deleteError
+                );
+            }
+        }
+
+        return res.status(500).json({
+            error: "Imposible actualizar solicitud"
+        });
     }
-}
+};
 
 
 // CONTROLADORES VIEJOS
@@ -523,7 +666,6 @@ export const createJobRequest = async (req, res) => {
 
         res.status(200).json(jobRequest);
     } catch (error) {
-        deleteUploadedFiles(req.files);
         console.error("Error al crear JobRequest:", error);
         res.status(500).json({error: "Imposible crear JobRequest"});
     }

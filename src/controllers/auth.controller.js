@@ -8,7 +8,7 @@ import {envioCorreoToken} from "../data/envioCorreoToken.js";
 import {envioCorreoResetPassword} from "../data/envioCorreoResetPassword.js";
 import {OAuth2Client} from "google-auth-library";
 import { obtenerUsuarioAutenticado } from "../helpers/obtenerUsuarioAutenticado.js";
-
+import { supabase } from "../config/supabase.js";
 
 
 export const registrarUsuario = async (req, res) => {
@@ -59,11 +59,30 @@ export const registrarUsuario = async (req, res) => {
 
         const hashedPassword = await bcrypt.hash(password, 10);
 
-        // default
         let fotoPerfilPath = "/images/profilePicture/avatar.jpeg";
-        // si multer subió archivo
+
         if (req.file) {
-            fotoPerfilPath = `/images/profilePicture/${req.file.filename}`;
+            const file = req.file;
+            const extension = file.originalname.split(".").pop().toLowerCase();
+            const fileName = `${Date.now()}-${Math.random().toString(36).slice(2)}.${extension}`;
+            const filePath = `users/${Date.now()}/${fileName}`;
+
+            const { error: uploadError } = await supabase.storage
+                .from("profile-images")
+                .upload(filePath, file.buffer, {
+                    contentType: file.mimetype,
+                    upsert: false
+                });
+
+            if (uploadError) {
+                throw uploadError;
+            }
+
+            const { data } = supabase.storage
+                .from("profile-images")
+                .getPublicUrl(filePath);
+
+            fotoPerfilPath = data.publicUrl;
         }
 
         const usuarioCreado = await prisma.usuario.create({

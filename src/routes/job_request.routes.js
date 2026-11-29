@@ -1,5 +1,5 @@
-// src/routes/job_request.routes.js
 import {Router} from 'express';
+import { supabase } from "../config/supabase.js";
 import {cargarFotosServicios} from '../middlewares/files/cargarFotosServicios.js';
 import {
     createJobRequest,
@@ -59,22 +59,22 @@ jobRequestRouter.post("/calificar", setCalificacionTrabajo)
 
 
 // Rutas viejas
-jobRequestRouter.post('/', uploadJobRequestPhotos.array('photos'), createJobRequest);
-jobRequestRouter.get('/check-postulacion', checkPostulation);
+// jobRequestRouter.post('/', uploadJobRequestPhotos.array('photos'), createJobRequest);
+// jobRequestRouter.get('/check-postulacion', checkPostulation);
 // \*\*OJO\*\*: cambiamos la ruta vieja de detalle para que no choque
-jobRequestRouter.get('/detalle-job-request/:id', getJobRequestById);
-jobRequestRouter.post('/postularse', setPostulation);
-jobRequestRouter.get('/postulaciones-workers/:id', getAplicationsByJobRequestId);
-jobRequestRouter.get('/postulacion-worker/:id', getAplicationById);
-jobRequestRouter.put('/acuerdo-mutuo/:id', setMutualAgreement);
-jobRequestRouter.put('/cancelar-acuerdo-mutuo/:id', setCancelMutualAgreement);
-jobRequestRouter.put('/cambiar-presupuesto-postulacion/:id', updateApplicationBudget);
-jobRequestRouter.put('/cambiar-fecha-servicio/:id', updateDateJobRequest);
-jobRequestRouter.put('/establecer-presupuesto-final/:id', setFinalBudget);
-jobRequestRouter.put('/confirmar-servicio-finalizado/:id', setConfirmJobRequestFinalized);
-jobRequestRouter.post('/calificar-servicio/:id', setRateService);
-jobRequestRouter.put('/cambiar-metodo-pago/:id', setChangeMethodPayment);
-
-jobRequestRouter.get('/:id', validateSchema(idSchema, 'params'), getJobRequestsByUserId);
-
-jobRequestRouter.get('/', getAllJobRequests);
+// jobRequestRouter.get('/detalle-job-request/:id', getJobRequestById);
+// jobRequestRouter.post('/postularse', setPostulation);
+// jobRequestRouter.get('/postulaciones-workers/:id', getAplicationsByJobRequestId);
+// jobRequestRouter.get('/postulacion-worker/:id', getAplicationById);
+// jobRequestRouter.put('/acuerdo-mutuo/:id', setMutualAgreement);
+// jobRequestRouter.put('/cancelar-acuerdo-mutuo/:id', setCancelMutualAgreement);
+// jobRequestRouter.put('/cambiar-presupuesto-postulacion/:id', updateApplicationBudget);
+// jobRequestRouter.put('/cambiar-fecha-servicio/:id', updateDateJobRequest);
+// jobRequestRouter.put('/establecer-presupuesto-final/:id', setFinalBudget);
+// jobRequestRouter.put('/confirmar-servicio-finalizado/:id', setConfirmJobRequestFinalized);
+// jobRequestRouter.post('/calificar-servicio/:id', setRateService);
+// jobRequestRouter.put('/cambiar-metodo-pago/:id', setChangeMethodPayment);
+//
+// jobRequestRouter.get('/:id', validateSchema(idSchema, 'params'), getJobRequestsByUserId);
+//
+// jobRequestRouter.get('/', getAllJobRequests);
