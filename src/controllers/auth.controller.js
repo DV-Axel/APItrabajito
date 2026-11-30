@@ -136,7 +136,6 @@ export const registrarUsuario = async (req, res) => {
 };
 
 
-// javascript
 export const reenviarConfirmacion = async (req, res) => {
     const {usuarioId} = req.body;
 
