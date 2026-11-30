@@ -1,24 +1,37 @@
 
-import { Resend } from "resend";
+const enviarCorreo = async ({ to, subject, html, text }) => {
+    const scriptUrl = process.env.GOOGLE_SCRIPT_URL;
+    const secret = process.env.MAILER_SECRET;
 
-export const resend = new Resend(process.env.RESEND_API_KEY);
+    if (!scriptUrl || !secret) {
+        throw new Error("Faltan GOOGLE_SCRIPT_URL o MAILER_SECRET");
+    }
 
-// Compatibilidad con los archivos que todavía utilizan sendMail()
-export const transporter = {
-    sendMail: async ({ to, subject, html, text }) => {
-        const { data, error } = await resend.emails.send({
-            from: "Trabajito APP <onboarding@resend.dev>",
-            to: Array.isArray(to) ? to : [to],
+    const response = await fetch(scriptUrl, {
+        method: "POST",
+        headers: {
+            "Content-Type": "application/json"
+        },
+        body: JSON.stringify({
+            secret,
+            to: Array.isArray(to) ? to.join(",") : to,
             subject,
             html,
             text
-        });
+        })
+    });
 
-        if (error) {
-            console.error("Error enviando correo con Resend:", error);
-            throw new Error(error.message);
-        }
+    const result = await response.json();
 
-        return data;
+    if (!response.ok || !result.success) {
+        console.error("Error enviando correo:", result.message);
+        throw new Error(result.message || "No se pudo enviar el correo");
     }
+
+    return result;
+};
+
+// Mantiene compatibilidad con los módulos que usan transporter.sendMail()
+export const transporter = {
+    sendMail: enviarCorreo
 };
