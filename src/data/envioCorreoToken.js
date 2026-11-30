@@ -1,9 +1,8 @@
 import { generateToken } from "../utils/jwt.js";
 import { buildConfirUrl } from "../utils/url.js";
-import { transporter } from "../utils/mailer.js";
+import { resend } from "../utils/mailer.js";
 import {getCorreoDeBienvenida} from "../utils/emailTemplates.js";
 import {guardarTokenRegistro} from "./funcionesBBDD/guardarTokenRegistro.js";
-import {prisma} from "./prisma.js";
 import {reescribirTokenRegistro} from "./funcionesBBDD/reescribirTokenRegistro.js";
 
 export const envioCorreoToken = async ({ id, email, nombre, motivo }, duracionToken) => {
@@ -18,12 +17,17 @@ export const envioCorreoToken = async ({ id, email, nombre, motivo }, duracionTo
         }
     }
 
-    await transporter.sendMail({
-        from: `"TRABAJITO APP" <${process.env.MAILER_EMAIL}>`,
-        to: email,
+    const { data, error } = await resend.emails.send({
+        from: "Trabajito APP <onboarding@resend.dev>",
+        to: [email],
         subject: "Confirma tu correo y accede a todas las soluciones",
-        html: getCorreoDeBienvenida(nombre, confirmUrl),
+        html: getCorreoDeBienvenida(nombre, confirmUrl)
     });
+
+    if (error) {
+        console.error("Error enviando correo con Resend:", error);
+        throw new Error(error.message);
+    }
 
 
 
