@@ -1,12 +1,14 @@
+
 import { prisma } from "../prisma.js";
-import {guardarTokenRegistro} from "./guardarTokenRegistro.js";
+import { guardarTokenRegistro } from "./guardarTokenRegistro.js";
 
-export const reescribirTokenRegistro = async (token,idUsuario,tabla)=> {
+export const reescribirTokenRegistro = async (token, idUsuario) => {
 
-    console.log('reenvio de token')
+    await prisma.tokenVerificacionCorreo.deleteMany({
+        where: {
+            usuarioId: idUsuario
+        }
+    });
 
-    await prisma[tabla].delete({
-        where: { usuarioId: idUsuario }
-    })
-    return guardarTokenRegistro(token, idUsuario, tabla);
-}
+    return guardarTokenRegistro(token, idUsuario);
+};

@@ -7,8 +7,8 @@ import {getCorreoDeBienvenida} from "../utils/emailTemplates.js";
 import {envioCorreoToken} from "../data/envioCorreoToken.js";
 import {envioCorreoResetPassword} from "../data/envioCorreoResetPassword.js";
 import {OAuth2Client} from "google-auth-library";
-import { obtenerUsuarioAutenticado } from "../helpers/obtenerUsuarioAutenticado.js";
-import { supabase } from "../config/supabase.js";
+import {obtenerUsuarioAutenticado} from "../helpers/obtenerUsuarioAutenticado.js";
+import {supabase} from "../config/supabase.js";
 
 
 export const registrarUsuario = async (req, res) => {
@@ -68,7 +68,7 @@ export const registrarUsuario = async (req, res) => {
             const fileName = `${Date.now()}-${Math.random().toString(36).slice(2)}.${extension}`;
             const filePath = `users/${Date.now()}/${fileName}`;
 
-            const { error: uploadError } = await supabase.storage
+            const {error: uploadError} = await supabase.storage
                 .from("profile-images")
                 .upload(filePath, file.buffer, {
                     contentType: file.mimetype,
@@ -76,12 +76,11 @@ export const registrarUsuario = async (req, res) => {
                 });
 
 
-
             if (uploadError) {
                 throw uploadError;
             }
 
-            const { data } = supabase.storage
+            const {data} = supabase.storage
                 .from("profile-images")
                 .getPublicUrl(filePath);
 
@@ -136,7 +135,6 @@ export const registrarUsuario = async (req, res) => {
 };
 
 
-// javascript
 export const reenviarConfirmacion = async (req, res) => {
     const {usuarioId} = req.body;
 
@@ -373,7 +371,7 @@ export const authGoogle = async (req, res) => {
         });
 
         const payload = ticket.getPayload();
-        const {sub, picture, email} = payload;
+        const {sub, picture, email, given_name, family_name} = payload;
 
         // 1\) Busco provider por sub e incluyo usuario
         let authProv = await prisma.authProvider.findFirst({
@@ -396,6 +394,8 @@ export const authGoogle = async (req, res) => {
                         sub,
                         email,
                         picture,
+                        given_name,
+                        family_name
                     },
                 });
             }
@@ -429,7 +429,6 @@ export const authGoogle = async (req, res) => {
         return res.status(500).json({message: "Error en auth/google"});
     }
 };
-
 
 
 export const extraerDatosUsuario = async (req, res) => {
