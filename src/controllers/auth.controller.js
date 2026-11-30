@@ -13,6 +13,7 @@ import { supabase } from "../config/supabase.js";
 
 export const registrarUsuario = async (req, res) => {
     try {
+
         const {
             nombre,
             apellido,
@@ -74,6 +75,8 @@ export const registrarUsuario = async (req, res) => {
                     upsert: false
                 });
 
+
+
             if (uploadError) {
                 throw uploadError;
             }
@@ -81,6 +84,7 @@ export const registrarUsuario = async (req, res) => {
             const { data } = supabase.storage
                 .from("profile-images")
                 .getPublicUrl(filePath);
+
 
             fotoPerfilPath = data.publicUrl;
         }
@@ -185,7 +189,6 @@ export const reenviarConfirmacion = async (req, res) => {
 };
 
 
-// javascript
 export const confirmarCuenta = async (req, res) => {
     const {token} = req.query;
 

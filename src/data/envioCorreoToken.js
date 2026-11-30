@@ -1,6 +1,6 @@
 import { generateToken } from "../utils/jwt.js";
 import { buildConfirUrl } from "../utils/url.js";
-import { resend } from "../utils/mailer.js";
+import { transporter } from "../utils/mailer.js";
 import {getCorreoDeBienvenida} from "../utils/emailTemplates.js";
 import {guardarTokenRegistro} from "./funcionesBBDD/guardarTokenRegistro.js";
 import {reescribirTokenRegistro} from "./funcionesBBDD/reescribirTokenRegistro.js";
@@ -17,19 +17,11 @@ export const envioCorreoToken = async ({ id, email, nombre, motivo }, duracionTo
         }
     }
 
-    const { data, error } = await resend.emails.send({
-        from: "Trabajito APP <onboarding@resend.dev>",
-        to: [email],
+    await transporter.sendMail({
+        to: email,
         subject: "Confirma tu correo y accede a todas las soluciones",
         html: getCorreoDeBienvenida(nombre, confirmUrl)
     });
-
-    if (error) {
-        console.error("Error enviando correo con Resend:", error);
-        throw new Error(error.message);
-    }
-
-
 
     // ahora devuelvo ambas cosas
     return { token, confirmUrl };
