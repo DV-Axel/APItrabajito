@@ -120,7 +120,6 @@ export const registrarUsuario = async (req, res) => {
             "1d"
         );
 
-        console.log("Token generado para confirmación: ", token, confirmUrl);
 
         return res.status(200).json({
             message: "Usuario creado. Revisa tu correo para confirmar tu cuenta",
@@ -172,7 +171,6 @@ export const reenviarConfirmacion = async (req, res) => {
             "1d"
         );
 
-        console.log({token, confirmUrl});
 
         return res.status(200).json({
             message: "Correo reenviado correctamente",
@@ -190,7 +188,6 @@ export const reenviarConfirmacion = async (req, res) => {
 // javascript
 export const confirmarCuenta = async (req, res) => {
     const {token} = req.query;
-    console.log("confirmar-cuenta query:", req.query);
 
     if (!token) {
         return res.status(400).json({

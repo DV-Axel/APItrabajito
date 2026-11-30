@@ -11,16 +11,15 @@ export const envioCorreoToken = async ({ id, email, nombre, motivo }, duracionTo
     const confirmUrl = buildConfirUrl(token);
 
     if (token) {
-        if(motivo === "registro"){
-            guardarTokenRegistro(token, id);
-
-        }else if(motivo === "reenvio"){
-            reescribirTokenRegistro(token, id)
+        if (motivo === "registro") {
+            await guardarTokenRegistro(token, id);
+        } else if (motivo === "reenvio") {
+            await reescribirTokenRegistro(token, id);
         }
     }
 
     await transporter.sendMail({
-        from: "TRABAJITO APP",
+        from: `"TRABAJITO APP" <${process.env.MAILER_EMAIL}>`,
         to: email,
         subject: "Confirma tu correo y accede a todas las soluciones",
         html: getCorreoDeBienvenida(nombre, confirmUrl),
