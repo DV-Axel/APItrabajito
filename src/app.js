@@ -3,7 +3,7 @@ import cors from 'cors';
 import dotenv from 'dotenv';
 import path from 'path';
 import {fileURLToPath} from 'url';
-import {userRouter} from './routes/user.routes.js';
+import {userRouter} from './routes/User.Routes.js';
 import {authRouter} from './routes/auth.routes.js';
 import {jobRequestRouter} from './routes/job_request.routes.js';
 import {workerRouter} from './routes/worker.routes.js';
