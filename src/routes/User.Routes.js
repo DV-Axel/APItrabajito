@@ -1,6 +1,5 @@
 import {Router} from 'express';
 import {
-    deleteUser,
     getDatosDashboard,
     getAllUsers,
     getPerfilByUsuarioId,
@@ -21,8 +20,7 @@ export const userRouter = Router();
 userRouter.get('/', getAllUsers);
 userRouter.get('/dashboard', getDatosDashboard);
 userRouter.get('/perfil', getPerfilByUsuarioId);
-userRouter.put('/:id', validateSchema(idSchema, "params"), updateUser)
-userRouter.delete('/:id', validateSchema(idSchema, "params"), validateSchema(updateUserSchema), deleteUser);
+userRouter.put('/:id', updateUser)
 userRouter.post('/seleccionar-worker', selectWorker);
 userRouter.put('/actualizar-atributo/:id', updateDataUser)
 userRouter.get('/calificaciones', getCalificacionesEnviadasRecibidas);
