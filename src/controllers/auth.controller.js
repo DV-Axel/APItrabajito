@@ -354,7 +354,6 @@ export const cambiarContrasenia = async (req, res) => {
     }
 };
 
-// javascript
 export const authGoogle = async (req, res) => {
     const client = new OAuth2Client(process.env.GOOGLE_CLIENT_ID);
 
@@ -412,16 +411,29 @@ export const authGoogle = async (req, res) => {
             });
         }
 
+        console.log("AuthProvider encontrado:", !!authProv);
+
+        const usuarioRegistro = await prisma.usuario.findUnique({
+            where: { email },
+        });
+
+        console.log("Usuario encontrado por email:", !!usuarioRegistro);
+        console.log("Cuenta verificada:", usuarioRegistro?.cuentaVerificada);
+
         const usuario = authProv.usuario;
 
         const token = generateToken({userId: usuario.id}, "2h");
 
+        const isProduction = process.env.NODE_ENV === "production";
+
         res.cookie("token_user", token, {
             httpOnly: true,
-            secure: false, //TODO: Pasar esto a true en producción con HTTPS
-            sameSite: "Lax",
+            secure: isProduction,
+            sameSite: isProduction ? "none" : "lax",
             maxAge: 1000 * 60 * 60 * 24
-        })
+        });
+
+        console.log("Generando sesión para usuario:", usuario.id);
 
         return res.status(200).json({message: "Login exitoso",});
     } catch (err) {
