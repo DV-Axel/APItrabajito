@@ -35,6 +35,8 @@ export const registrarUsuario = async (req, res) => {
 
         //Etapa de validaciones
         // Validar que el usuario sea mayor de 18 años
+        const { googlePicture } = req.body;
+
         const birth = new Date(fechaNacimiento);
         const today = new Date();
         const age = today.getFullYear() - birth.getFullYear();
@@ -61,6 +63,32 @@ export const registrarUsuario = async (req, res) => {
         const hashedPassword = await bcrypt.hash(password, 10);
 
         let fotoPerfilPath = "/images/profilePicture/avatar.jpeg";
+
+
+        if (!req.file && googlePicture) {
+            const response = await fetch(googlePicture);
+            if (!response.ok) throw new Error("No se pudo obtener la foto de Google");
+
+            const buffer = Buffer.from(await response.arrayBuffer());
+            const contentType = response.headers.get("content-type") || "image/jpeg";
+            const extension = contentType.split("/")[1] || "jpg";
+            const filePath = `users/${Date.now()}/google-profile.${extension}`;
+
+            const { error } = await supabase.storage
+                .from("profile-images")
+                .upload(filePath, buffer, {
+                    contentType,
+                    upsert: false
+                });
+
+            if (error) throw error;
+
+            const { data } = supabase.storage
+                .from("profile-images")
+                .getPublicUrl(filePath);
+
+            fotoPerfilPath = data.publicUrl;
+        }
 
         if (req.file) {
             const file = req.file;
