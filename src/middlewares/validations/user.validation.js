@@ -49,6 +49,8 @@ export const userSchema = z.object({
             "La fecha de nacimiento debe ser realista"
         ),
 
+    googlePicture: z.string().url().optional(),
+
     password: z.string({
         required_error: "La contraseña es obligatoria"
     })

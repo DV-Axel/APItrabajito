@@ -29,13 +29,15 @@ export const registrarUsuario = async (req, res) => {
             tipoDocumento,
             localidad,
             partido,
-            provincia
+            provincia,
+            googlePicture
         } = req.body;
 
 
         //Etapa de validaciones
         // Validar que el usuario sea mayor de 18 años
-        const { googlePicture } = req.body;
+
+
 
         const birth = new Date(fechaNacimiento);
         const today = new Date();
