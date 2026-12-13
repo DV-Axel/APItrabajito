@@ -175,80 +175,73 @@ export const setRequestService = async (req, res) => {
 
 
 
-export const deleteUser = async ( req, res ) => {
-
-    const { id } = req.params;
-
-    if (isNaN(id)) {
-        return res.status(400).json( { message: "El id debe ser un número válido"} )
-    };
-
-    const jobRequest = await prisma.jobRequest.findMany( { where: { userId: Number(id) } } );
-    if( jobRequest.length > 0 ) return res.status(400).json( { error: "No puedes eliminar un usuario con servicios pendientes"} )
-
-    try {
-        const user = await prisma.user.findUnique({ where: { id: Number(id) } });
-        if(!user) return res.status( 404 ).json( { error: "Usuario no encontrado" } );
-
-        const deleted = await prisma.user.delete({
-            where: { id: Number(id) }
-        });
-        res.json(deleted)
-    } catch (error) {
-        return res.status(400).json( { error: "Eliminación imposible de realizar", data: error.message } );
-    }
-}
-
 
 
 // Actualizar datos basicos (NO SENSIBLES)
 export const updateUser = async (req, res) => {
     const { id } = req.params;
-    if (isNaN(id)) {
-        return res.status(400).json( { message: "El id debe ser un número válido"} )
-    };
+    const userId = Number(id);
 
-    const { 
-        firstName,
-        lastName,
-        dni,
-        idType,
-        birthDate,
+    if (!Number.isInteger(userId)) {
+        return res.status(400).json({ message: "El id debe ser un número válido" });
+    }
+
+    const {
+        email,
         phone,
         address,
         number,
         postalCode,
-        deparmentNumber
+        deparmentNumber,
+        provincia,
+        partido,
+        localidad
     } = req.body;
 
     const updateData = {};
-    if( firstName !== undefined ) updateData.firstName = firstName;
-    if( lastName !== undefined ) updateData.lastName = lastName;
-    if( dni !== undefined ) updateData.dni = dni;
-    if( idType !== undefined ) updateData.idType = idType;
-    if( birthDate !== undefined ) updateData.birthDate = new Date(birthDate);
-    if( phone !== undefined ) updateData.phone = Number(phone);
-    if( address !== undefined ) updateData.address = address;
-    if( number !== undefined ) updateData.number = number;
-    if( postalCode !== undefined ) updateData.postalCode = postalCode;
-    if( deparmentNumber !== undefined ) updateData.deparmentNumber = deparmentNumber;
+
+    if (email !== undefined) updateData.email = String(email).trim();
+    if (phone !== undefined) {
+        const telefono = Number(phone);
+        if (Number.isNaN(telefono)) {
+            return res.status(400).json({ message: "El teléfono debe ser numérico" });
+        }
+        updateData.telefono = telefono;
+    }
+    if (address !== undefined) updateData.calle = String(address).trim();
+    if (number !== undefined) updateData.numeroCalle = String(number).trim();
+    if (postalCode !== undefined) updateData.codigoPostal = String(postalCode).trim();
+    if (deparmentNumber !== undefined) {
+        const dep = String(deparmentNumber).trim();
+        updateData.numeroDepartamento = dep || null;
+    }
+    if (provincia !== undefined) updateData.provincia = String(provincia).trim();
+    if (partido !== undefined) updateData.partido = String(partido).trim();
+    if (localidad !== undefined) updateData.localidad = String(localidad).trim();
+
+    if (Object.keys(updateData).length === 0) {
+        return res.status(400).json({ message: "No se recibieron campos para actualizar" });
+    }
 
     try {
-        const user = await prisma.user.findUnique({ where: { id: Number(id) } });
-        if(!user) return res.status(404).json( { error: "Usuario no encontrado" } );
-
-        const updateUser = await prisma.user.update( {  
-            where: { id: Number(id) },
+        const usuario = await prisma.usuario.update({
+            where: { id: userId },
             data: updateData
         });
 
-        res.json({ sucess: true, user: updateUser });
+        return res.status(200).json({
+            success: true,
+            message: "Perfil actualizado correctamente",
+            user: usuario
+        });
     } catch (error) {
         console.error("Error al actualizar usuario:", error);
-        res.status(500).json({ error: "Error al actualizar usuario", details: error.message });
+        return res.status(500).json({
+            message: "Error al actualizar usuario",
+            details: error.message
+        });
     }
-
-}
+};
 
 
 
@@ -257,53 +250,44 @@ export const updateUser = async (req, res) => {
 
 export const updateProfilePicture = async (req, res) => {
     try {
-        const { id } = req.params;
-
-        if (!req.file) {
-            return res.status(400).json({
-                error: "No se subió ninguna imagen"
-            });
+        const id = Number(req.params.id);
+        if (!Number.isInteger(id)) {
+            return res.status(400).json({ message: "ID inválido" });
         }
 
-        const file = req.file;
-        const extension = file.originalname.split(".").pop().toLowerCase();
+        if (!req.file) {
+            return res.status(400).json({ message: "No se envió ninguna imagen" });
+        }
+
+        const extension = req.file.originalname.split(".").pop().toLowerCase();
         const fileName = `${Date.now()}-${Math.random().toString(36).slice(2)}.${extension}`;
         const filePath = `users/${id}/${fileName}`;
 
         const { error: uploadError } = await supabase.storage
             .from("profile-images")
-            .upload(filePath, file.buffer, {
-                contentType: file.mimetype,
+            .upload(filePath, req.file.buffer, {
+                contentType: req.file.mimetype,
                 upsert: false
             });
 
-        if (uploadError) {
-            throw uploadError;
-        }
+        if (uploadError) throw uploadError;
 
         const { data } = supabase.storage
             .from("profile-images")
             .getPublicUrl(filePath);
 
-        const imagePath = data.publicUrl;
-
-        const user = await prisma.user.update({
-            where: { id: Number(id) },
-            data: { profilePicture: imagePath }
+        const usuario = await prisma.usuario.update({
+            where: { id },
+            data: { fotoPerfilUsuario: data.publicUrl }
         });
 
-        return res.json({
-            success: true,
-            imagePath,
-            user
+        return res.status(200).json({
+            message: "Foto actualizada correctamente",
+            user: usuario
         });
-
     } catch (error) {
         console.error("Error actualizando foto de perfil:", error);
-
-        return res.status(500).json({
-            error: error.message
-        });
+        return res.status(500).json({ message: "Error al actualizar la foto" });
     }
 };
 
