@@ -62,17 +62,32 @@ const calificarWorker = async ({
     }
 
     const worker = postulacion.worker;
-
     const ratingActual = worker.rating ?? 0;
-    const trabajosActuales = worker.trabajosCompletados ?? 0;
+
+    const cantidadCalificaciones =
+        await prisma.calificacionWorker.count({
+            where: { workerId: postulacion.workerId },
+        });
 
     const nuevoRating =
-        trabajosActuales > 0
-            ? (ratingActual * trabajosActuales + calificacion) /
-            (trabajosActuales + 1)
+        cantidadCalificaciones > 0
+            ? (ratingActual * cantidadCalificaciones + calificacion) /
+            (cantidadCalificaciones + 1)
             : calificacion;
 
     const resultado = await prisma.$transaction(async (tx) => {
+        const existente = await tx.calificacionWorker.findUnique({
+            where: {
+                solicitudServicioId_workerId: {
+                    solicitudServicioId: solicitudId,
+                    workerId: postulacion.workerId,
+                },
+            },
+        });
+
+        if (existente) {
+            throw new Error("El worker ya fue calificado");
+        }
 
         const calificado = await tx.calificacionWorker.create({
             data: {
@@ -90,9 +105,6 @@ const calificarWorker = async ({
             },
             data: {
                 rating: nuevoRating,
-                trabajosCompletados: {
-                    increment: 1,
-                },
             },
         });
 
@@ -123,9 +135,7 @@ const calificarRequester = async ({
                                   }) => {
 
     const postulacion = await prisma.postulacion.findUnique({
-        where: {
-            id: postulacionSeleccionadaId,
-        },
+        where: { id: postulacionSeleccionadaId },
         select: {
             solicitudServicio: {
                 select: {
@@ -166,6 +176,17 @@ const calificarRequester = async ({
             : calificacion;
 
     const resultado = await prisma.$transaction(async (tx) => {
+
+        const existente = await tx.calificacionSolicitante.findFirst({
+            where: {
+                solicitudServicioId: solicitudId,
+                usuarioId: usuario.id,
+            },
+        });
+
+        if (existente) {
+            throw new Error("El solicitante ya fue calificado");
+        }
 
         const calificado = await tx.calificacionSolicitante.create({
             data: {
