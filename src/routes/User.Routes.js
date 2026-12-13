@@ -18,6 +18,11 @@ export const userRouter = Router();
 
 
 userRouter.get('/', getAllUsers);
+userRouter.put(
+    "/:id/foto",
+    uploadProfilePictureMiddle.single("fotoPerfilUsuario"),
+    updateProfilePicture
+);
 userRouter.get('/dashboard', getDatosDashboard);
 userRouter.get('/perfil', getPerfilByUsuarioId);
 userRouter.put('/:id', updateUser)

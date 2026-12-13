@@ -411,12 +411,14 @@ export const loginSponsor = async (req, res) => {
         const token = generateToken({sponsorId: sponsor.id}, "2h");
 
 
-        const devuelve = res.cookie("token_sponsor", token, {
+        const isProduction = process.env.NODE_ENV === "production";
+
+        res.cookie("token_sponsor", token, {
             httpOnly: true,
-            secure: false, //TODO: Pasar esto a true en producción con HTTPS
-            sameSite: "Lax",
+            secure: isProduction,
+            sameSite: isProduction ? "none" : "lax",
             maxAge: 1000 * 60 * 60 * 24
-        })
+        });
 
 
         return res.status(200).json({message: "Login exitoso",});
